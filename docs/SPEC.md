@@ -300,6 +300,7 @@ Detalles de comportamiento:
 Generales:
 
 - Título de la pestaña y del header: `Rick and Morty Episode Matcher`
+- Descripción (metadata): `Pick two Rick and Morty characters and compare their episodes: the ones only each of them appears in, and the ones they share.`
 - `<html lang="en">`
 
 Listas:
@@ -368,7 +369,7 @@ Tema oscuro único. Los colores se definen una sola vez como tokens de Tailwind 
 
 - Nunca `dangerouslySetInnerHTML`.
 - Nunca usar valores de la URL en `href` o `src` sin pasar por `parseSearchParams` y `buildHref`.
-- `next.config`: `images.remotePatterns` solo con `https://rickandmortyapi.com` (verificar en T1.3 el path real del campo `image`).
+- `next.config`: `images.remotePatterns` solo con `https://rickandmortyapi.com` y el path `/api/character/avatar/**` (path real del campo `image`, verificado en T1.3).
 - Sin variables de entorno ni secretos.
 
 ## 16. Plan de testing
