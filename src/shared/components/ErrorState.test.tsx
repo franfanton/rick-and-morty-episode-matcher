@@ -1,11 +1,15 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useRouter } from "next/navigation";
 import { useTransition, type TransitionStartFunction } from "react";
+
+import { mockNavigation } from "@/shared/testing/mockNavigation";
 
 import { ErrorState } from "./ErrorState";
 
-jest.mock("next/navigation", () => ({ useRouter: jest.fn() }));
+jest.mock("next/navigation", () => ({
+  useRouter: jest.fn(),
+  useSearchParams: jest.fn(),
+}));
 jest.mock("react", () => {
   const actual = jest.requireActual<typeof import("react")>("react");
   return { ...actual, useTransition: jest.fn(actual.useTransition) };
@@ -13,17 +17,9 @@ jest.mock("react", () => {
 
 const MESSAGE = "Couldn't load characters. Try again.";
 
-function mockRouter() {
-  const refresh = jest.fn();
-  jest.mocked(useRouter).mockReturnValue({
-    refresh,
-  } as unknown as ReturnType<typeof useRouter>);
-  return { refresh };
-}
-
 describe("ErrorState", () => {
   it("shows the message", () => {
-    mockRouter();
+    mockNavigation();
 
     render(<ErrorState message={MESSAGE} />);
 
@@ -32,7 +28,7 @@ describe("ErrorState", () => {
 
   it("refreshes the route when Retry is clicked", async () => {
     const user = userEvent.setup();
-    const { refresh } = mockRouter();
+    const { refresh } = mockNavigation();
 
     render(<ErrorState message={MESSAGE} />);
     await user.click(screen.getByRole("button", { name: "Retry" }));
@@ -42,7 +38,7 @@ describe("ErrorState", () => {
 
   it("ignores clicks while a retry is pending", async () => {
     const user = userEvent.setup();
-    const { refresh } = mockRouter();
+    const { refresh } = mockNavigation();
     const runTransition: TransitionStartFunction = (callback) => {
       void callback();
     };

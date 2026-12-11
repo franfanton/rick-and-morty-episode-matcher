@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
-import { useRouter, useSearchParams } from "next/navigation";
+
+import { mockNavigation } from "@/shared/testing/mockNavigation";
 
 import { applyChange, type ListChange } from "./searchParams";
 import { useUrlState } from "./useUrlState";
@@ -10,16 +11,7 @@ jest.mock("next/navigation", () => ({
 }));
 
 function renderUrlState(query: string) {
-  const router = { push: jest.fn(), replace: jest.fn() };
-  jest
-    .mocked(useRouter)
-    .mockReturnValue(router as unknown as ReturnType<typeof useRouter>);
-  jest
-    .mocked(useSearchParams)
-    .mockReturnValue(
-      new URLSearchParams(query) as ReturnType<typeof useSearchParams>,
-    );
-
+  const router = mockNavigation(query);
   const { result } = renderHook(() => useUrlState());
   return { result, router };
 }
