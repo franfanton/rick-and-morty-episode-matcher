@@ -4,30 +4,14 @@
 import { z } from "zod";
 
 import { FETCH_TIMEOUT_MS, REVALIDATE_SECONDS } from "@/config/constants";
+import { jsonResponse, setupFetchMock } from "@/shared/testing/setupFetchMock";
 
 import { fetchJson } from "./http";
 
 const URL = "https://rickandmortyapi.com/api/character/1";
 const schema = z.object({ id: z.number() });
 
-const originalFetch = globalThis.fetch;
-const fetchMock = jest.fn<Promise<Response>, Parameters<typeof fetch>>();
-let consoleErrorSpy: jest.SpyInstance;
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status });
-}
-
-beforeEach(() => {
-  globalThis.fetch = fetchMock;
-  consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
-});
-
-afterEach(() => {
-  globalThis.fetch = originalFetch;
-  fetchMock.mockReset();
-  jest.restoreAllMocks();
-});
+const { fetchMock } = setupFetchMock();
 
 describe("fetchJson", () => {
   it("returns ok with the parsed body on a valid 200", async () => {
@@ -67,21 +51,21 @@ describe("fetchJson", () => {
     await expect(fetchJson(URL, schema)).resolves.toEqual({
       status: "not-found",
     });
-    expect(consoleErrorSpy).not.toHaveBeenCalled();
+    expect(console.error).not.toHaveBeenCalled();
   });
 
   it("returns error and logs on a 500", async () => {
     fetchMock.mockResolvedValue(jsonResponse({}, 500));
 
     await expect(fetchJson(URL, schema)).resolves.toEqual({ status: "error" });
-    expect(consoleErrorSpy).toHaveBeenCalled();
+    expect(console.error).toHaveBeenCalled();
   });
 
   it("returns error and logs when the body does not match the schema", async () => {
     fetchMock.mockResolvedValue(jsonResponse({ id: "one" }));
 
     await expect(fetchJson(URL, schema)).resolves.toEqual({ status: "error" });
-    expect(consoleErrorSpy).toHaveBeenCalled();
+    expect(console.error).toHaveBeenCalled();
   });
 
   it("returns error when the body is not JSON", async () => {
@@ -96,7 +80,7 @@ describe("fetchJson", () => {
     );
 
     await expect(fetchJson(URL, schema)).resolves.toEqual({ status: "error" });
-    expect(consoleErrorSpy).toHaveBeenCalled();
+    expect(console.error).toHaveBeenCalled();
   });
 
   it("returns error on a network error", async () => {

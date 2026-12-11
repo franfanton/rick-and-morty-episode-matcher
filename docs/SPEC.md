@@ -83,6 +83,7 @@ src/
   shared/
     components/       Pagination, EmptyState, ErrorState, PortalBackground, Skeleton
     lib/              http.ts, toArray.ts
+    testing/          setupFetchMock.ts (helpers de tests; excluidos de la cobertura)
   lib/
     searchParams.ts   schema Zod de la URL, parseo y armado de URLs
     useUrlState.ts    hook cliente para navegar cambiando el estado de la URL

@@ -1,6 +1,8 @@
 /**
  * @jest-environment node
  */
+import { jsonResponse, setupFetchMock } from "@/shared/testing/setupFetchMock";
+
 import { getCharactersByIds } from "./getCharactersByIds";
 
 const CHARACTER_ENDPOINT = "https://rickandmortyapi.com/api/character";
@@ -21,29 +23,7 @@ const morty = {
   image: "https://rickandmortyapi.com/api/character/avatar/2.jpeg",
 };
 
-const originalFetch = globalThis.fetch;
-const fetchMock = jest.fn<Promise<Response>, Parameters<typeof fetch>>();
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status });
-}
-
-function requestedUrl(): string {
-  const call = fetchMock.mock.calls[0];
-  if (!call) throw new Error("fetch was not called");
-  return String(call[0]);
-}
-
-beforeEach(() => {
-  globalThis.fetch = fetchMock;
-  jest.spyOn(console, "error").mockImplementation(() => {});
-});
-
-afterEach(() => {
-  globalThis.fetch = originalFetch;
-  fetchMock.mockReset();
-  jest.restoreAllMocks();
-});
+const { fetchMock, requestedUrl } = setupFetchMock();
 
 describe("getCharactersByIds", () => {
   it("returns an empty list without calling fetch when there are no ids", async () => {

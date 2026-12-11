@@ -1,6 +1,8 @@
 /**
  * @jest-environment node
  */
+import { jsonResponse, setupFetchMock } from "@/shared/testing/setupFetchMock";
+
 import { getEpisodesByIds } from "./getEpisodesByIds";
 
 const EPISODE_ENDPOINT = "https://rickandmortyapi.com/api/episode";
@@ -26,29 +28,7 @@ const theRickshankRickdemption = {
   episode: "S03E01",
 };
 
-const originalFetch = globalThis.fetch;
-const fetchMock = jest.fn<Promise<Response>, Parameters<typeof fetch>>();
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status });
-}
-
-function requestedUrl(): string {
-  const call = fetchMock.mock.calls[0];
-  if (!call) throw new Error("fetch was not called");
-  return String(call[0]);
-}
-
-beforeEach(() => {
-  globalThis.fetch = fetchMock;
-  jest.spyOn(console, "error").mockImplementation(() => {});
-});
-
-afterEach(() => {
-  globalThis.fetch = originalFetch;
-  fetchMock.mockReset();
-  jest.restoreAllMocks();
-});
+const { fetchMock, requestedUrl } = setupFetchMock();
 
 describe("getEpisodesByIds", () => {
   it("returns an empty list without calling fetch when there are no ids", async () => {
