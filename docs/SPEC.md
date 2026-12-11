@@ -163,7 +163,8 @@ Parámetros:
 Tipos:
 
 - `Slot = 1 | 2`
-- `ListState = { page: number; name: string | null; status: StatusFilter | null; selectedId: number | null }`
+- `StatusFilterValue = "alive" | "dead" | "unknown"` (inferido de `statusFilterSchema`; el nombre evita chocar con el componente `StatusFilter`)
+- `ListState = { page: number; name: string | null; status: StatusFilterValue | null; selectedId: number | null }`
 - `AppState = Record<Slot, ListState>`
 
 Funciones (puras, testeadas):
@@ -176,7 +177,7 @@ Funciones (puras, testeadas):
 - `applyChange(state: AppState, slot: Slot, change: ListChange): AppState`, donde `ListChange` es uno de:
   - `{ type: "page"; page: number }`
   - `{ type: "name"; name: string }`: string vacío quita el filtro; vuelve a página 1.
-  - `{ type: "status"; status: StatusFilter | null }`: `null` es All; vuelve a página 1.
+  - `{ type: "status"; status: StatusFilterValue | null }`: `null` es All; vuelve a página 1.
   - `{ type: "clearFilters" }`: quita `name` y `status`; vuelve a página 1.
   - `{ type: "select"; id: number | null }`: `null` deselecciona. Si `id` es el elegido del otro slot, no cambia nada. Si `id` es el ya elegido en ese slot, deselecciona.
   - Los cambios de un slot nunca tocan el otro slot.
