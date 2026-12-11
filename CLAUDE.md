@@ -7,6 +7,7 @@ Guía para trabajar en este repo con Claude Code.
 ## Contexto
 
 App en Next.js que compara los episodios de dos personajes de Rick and Morty.
+
 - Spec completo y lista de tareas: `docs/SPEC.md` (fuente de verdad).
 - Decisiones técnicas y su porqué: `docs/DECISIONS.md`.
 
@@ -33,7 +34,7 @@ Antes de cada tarea, leé la sección del SPEC que corresponde. Si algo no está
 npm run dev            # servidor de desarrollo
 npm run build          # build de producción
 npm run lint           # ESLint
-npm run typecheck      # tsc --noEmit
+npm run typecheck      # next typegen && tsc --noEmit
 npm run format         # Prettier
 npm test               # Jest
 npm run test:watch

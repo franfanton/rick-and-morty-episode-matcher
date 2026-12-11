@@ -34,6 +34,7 @@ Registro de decisiones de arquitectura (ADR) del proyecto. Cada una tiene su con
 **Alternativas descartadas.** Que "Only #1" liste todos los episodios de #1: los compartidos se repetirían en las tres columnas y las palabras "only" y "solo" no tendrían sentido.
 
 **Consecuencias.**
+
 - La lógica vive en una función pura (`compareEpisodes`) desarrollada con TDD: los tests documentan la interpretación y cambiar el criterio sería un cambio de una línea.
 - La UI deja clara la interpretación con subtítulos del tipo "Episodes with Rick but not Morty".
 - Un caso que aparece: Rick y Morty comparten todos sus episodios, así que sus columnas "Only" quedan vacías y muestran un mensaje propio.
@@ -45,6 +46,7 @@ Registro de decisiones de arquitectura (ADR) del proyecto. Cada una tiene su con
 **Decisión.** No se implementa. Queda en el roadmap como "comparar N personajes".
 
 **Alternativas descartadas.**
+
 - Implementarlo: la consigna define tres secciones para dos personajes. Con N personajes la comparación pasa a tener 2^N − 1 grupos y no entra en tres columnas.
 - Un botón deshabilitado con "próximamente": se percibe como algo sin terminar.
 
@@ -59,6 +61,7 @@ Registro de decisiones de arquitectura (ADR) del proyecto. Cada una tiene su con
 **Alternativas descartadas.** Pages Router: sigue soportado, pero es el modelo anterior.
 
 **Consecuencias.**
+
 - Server Components: la primera carga llega con datos, sin spinner inicial.
 - `loading.tsx`, `error.tsx` y `Suspense` resuelven los estados de carga y error.
 - Hay que separar con criterio server y client: `"use client"` solo en componentes con interacción.
@@ -72,6 +75,7 @@ Registro de decisiones de arquitectura (ADR) del proyecto. Cada una tiene su con
 **Alternativas descartadas.** React Query en el cliente: sus fortalezas (mutaciones, invalidación, refetch en segundo plano) no se usan acá. Además obligaría a sincronizar la URL con las query keys y, para tener la primera carga con datos, a hacer prefetch en el server e hidratar.
 
 **Consecuencias.**
+
 - Una sola fuente de verdad (la URL), menos JavaScript en el cliente y una dependencia menos.
 - Cada interacción es un viaje al server. Se mitiga con el caché de los fetch, `Suspense` por panel y `useTransition` para el estado pendiente.
 - Los Server Components async no se testean con Jest, así que la lógica se mantiene en funciones puras y componentes testeables.
@@ -83,6 +87,7 @@ Registro de decisiones de arquitectura (ADR) del proyecto. Cada una tiene su con
 **Contexto.** La consigna pide respetar los requests, y la API permite pedir varios recursos por ID en una sola llamada.
 
 **Decisión.** Como máximo cuatro requests por render, todos cacheados:
+
 1. Página de la lista #1.
 2. Página de la lista #2.
 3. Los dos personajes elegidos juntos (`/character/1,2`), porque pueden no estar en la página visible.
@@ -91,6 +96,7 @@ Registro de decisiones de arquitectura (ADR) del proyecto. Cada una tiene su con
 **Alternativas descartadas.** Traer todos los episodios y filtrar en el cliente.
 
 **Consecuencias.**
+
 - Los conjuntos se calculan con los IDs que vienen en cada personaje; los episodios solo se piden para mostrarlos.
 - La API devuelve un objeto cuando se pide un solo ID y un array cuando se piden varios. Se normaliza con `toArray` dentro del schema, y está cubierto por tests.
 
@@ -103,6 +109,7 @@ Registro de decisiones de arquitectura (ADR) del proyecto. Cada una tiene su con
 **Alternativas descartadas.** Estado local o global en el cliente: se pierde al refrescar y no se puede compartir.
 
 **Consecuencias.**
+
 - El link se puede compartir, el estado sobrevive al refresh y el botón atrás funciona.
 - La búsqueda navega con `replace` (cada tecla no agrega historial). Paginar, filtrar y seleccionar navegan con `push` (atrás deshace la última acción).
 - Los valores inválidos se corrigen en silencio y nunca rompen la app (ADR-007).
@@ -116,6 +123,7 @@ Registro de decisiones de arquitectura (ADR) del proyecto. Cada una tiene su con
 **Alternativas descartadas.** Validación manual con regex y type guards: no suma dependencias, pero es más código propio para mantener y testear.
 
 **Consecuencias.**
+
 - XSS: React escapa el texto. Nunca se usa `dangerouslySetInnerHTML`.
 - IDs y páginas solo se aceptan como enteros positivos con tope, y el status solo como enum. Esto evita manipular las URLs que la app arma hacia la API.
 - La URL base es una constante y los query params se arman con `URLSearchParams` (evita SSRF y concatenaciones inseguras).
@@ -128,6 +136,7 @@ Registro de decisiones de arquitectura (ADR) del proyecto. Cada una tiene su con
 **Contexto.** No todo lo que "sale mal" es un error, y una falla parcial no debería tirar abajo toda la pantalla.
 
 **Decisión.**
+
 - La capa HTTP devuelve un resultado tipado: `ok`, `not-found` o `error`. Los componentes ven estados, no códigos HTTP.
 - `not-found` se interpreta según el contexto: sin resultados para los filtros (página 1), página inexistente (página mayor a 1) o personaje no encontrado.
 - Los errores recuperables (API caída, timeout, 5xx o respuesta inválida) no lanzan excepciones: cada panel renderiza su propio estado de error con "Retry". Así, si falla una lista, la otra y la comparación siguen funcionando.
@@ -135,6 +144,7 @@ Registro de decisiones de arquitectura (ADR) del proyecto. Cada una tiene su con
 - Timeout de 8 segundos por request.
 
 **Alternativas descartadas.**
+
 - Lanzar excepciones y depender de `error.tsx`: es por segmento de ruta, no por sección, y una falla tiraría toda la página.
 - Reintento automático: con el botón manual alcanza.
 
@@ -161,6 +171,7 @@ Registro de decisiones de arquitectura (ADR) del proyecto. Cada una tiene su con
 ## ADR-011 · Selección y paginación
 
 **Decisión.**
+
 - La selección es independiente de la página y de los filtros: se mantiene al navegar.
 - Una barra arriba de cada lista muestra al elegido aunque no esté en la página visible, y permite quitarlo.
 - Se deselecciona con un segundo clic en la card o desde la barra.
@@ -173,6 +184,7 @@ Registro de decisiones de arquitectura (ADR) del proyecto. Cada una tiene su con
 ## ADR-012 · Filtros: estado sí, especie no
 
 **Decisión.**
+
 - Filtro por estado (All / Alive / Dead / Unknown) en cada lista. La API lo resuelve con el parámetro `status` en el mismo request. Es un control segmentado accesible como `radiogroup`, no un switch, porque un switch es para dos estados.
 - Sin filtro por especie.
 
@@ -181,6 +193,7 @@ Registro de decisiones de arquitectura (ADR) del proyecto. Cada una tiene su con
 ## ADR-013 · Testing: Jest, comportamiento y TDD
 
 **Decisión.**
+
 - Jest + React Testing Library, con el setup oficial de Next.
 - Tests de comportamiento y sin snapshots.
 - Queries por rol, label y texto; `data-testid` solo como último recurso.
@@ -188,11 +201,13 @@ Registro de decisiones de arquitectura (ADR) del proyecto. Cada una tiene su con
 - Mocks con `jest.fn()` para `fetch` y la navegación.
 
 **Alternativas descartadas.**
+
 - Vitest: más rápido y con TS/ESM nativo, pero la mejora es marginal en este proyecto.
 - MSW: con la capa HTTP devolviendo estados tipados no hace falta.
 - Un porcentaje mínimo de cobertura como meta: empuja a escribir tests vacíos. La cobertura se reporta en el CI.
 
 **Consecuencias.**
+
 - Buscar por rol valida la accesibilidad de paso y los tests no se rompen con refactors internos.
 - Los Server Components async no se testean con Jest: su lógica vive en funciones puras y componentes testeados.
 - Tests E2E con Playwright: quedan como mejora. Cubrirían la integración completa, pero llevan entre 1 y 2 horas (setup, tests y CI) y exceden el tamaño esperado del challenge. Además, como los fetch se hacen en el server, Playwright no puede mockearlos: los tests irían contra la API real, con datos estables y en un job de CI separado.
@@ -200,6 +215,7 @@ Registro de decisiones de arquitectura (ADR) del proyecto. Cada una tiene su con
 ## ADR-014 · Accesibilidad
 
 **Decisión.**
+
 - HTML semántico: botones para acciones y links para navegación.
 - Cards como `<button>` con `aria-pressed`.
 - Secciones con `aria-labelledby`.
@@ -214,18 +230,21 @@ Registro de decisiones de arquitectura (ADR) del proyecto. Cada una tiene su con
 **Decisión.** Tema oscuro único con la estética de la serie: base "espacio", verde portal como color primario, y celeste y amarillo como acentos (referencia: paleta "rick and morty" de colorswall). Los colores de status van separados de los de marca, para que "Alive" no se confunda con el verde primario. Los estados vacíos usan un portal hecho en CSS.
 
 **Alternativas descartadas.**
+
 - Usar el logo de la serie: es una marca registrada.
 - Toggle claro/oscuro: queda en el roadmap.
 
 ## ADR-016 · Idioma
 
 **Decisión.**
+
 - UI, código y commits en inglés: coincide con el wireframe y con los datos de la API, y evita mezclar idiomas en pantalla.
 - README y documentación en castellano.
 
 ## ADR-017 · Workflow: Git, CI y deploy
 
 **Decisión.**
+
 - npm: no requiere herramientas extra para correr el proyecto.
 - Node LTS fijado en `.nvmrc`.
 - TypeScript `strict` con `noUncheckedIndexedAccess`.
@@ -236,6 +255,7 @@ Registro de decisiones de arquitectura (ADR) del proyecto. Cada una tiene su con
 - Deploy en Vercel: automático desde `main` y con previews por PR.
 
 **Alternativas descartadas.**
+
 - pnpm: más rápido, pero exige instalarlo.
 - Husky: el CI ya cubre ese control.
 
@@ -244,6 +264,7 @@ Registro de decisiones de arquitectura (ADR) del proyecto. Cada una tiene su con
 **Contexto.** El proyecto se desarrolló con asistencia de IA (Claude Code).
 
 **Decisión.**
+
 - Primero se definió y documentó todo: este registro y `docs/SPEC.md`, con requisitos, textos de la UI, contratos, plan de tests y tareas.
 - `CLAUDE.md` fija las reglas para el agente. Importa el `AGENTS.md` que genera Next 16, que obliga a consultar la documentación de la versión instalada antes de escribir código; cualquier diferencia con el SPEC se resuelve actualizando el SPEC, no improvisando.
 - Cada tarea se ejecutó por separado, a partir de un plan revisado, y cada resultado se revisó antes del commit.
