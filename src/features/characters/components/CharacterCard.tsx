@@ -2,10 +2,13 @@ import Image from "next/image";
 
 import type { Slot } from "@/lib/searchParams";
 
-import type { Character, CharacterStatus } from "../schemas/character.schema";
+import type {
+  CharacterStatus,
+  CharacterSummary,
+} from "../schemas/character.schema";
 
 type CharacterCardProps = {
-  character: Character;
+  character: CharacterSummary;
   isSelected: boolean;
   blockedBySlot: Slot | null;
   onSelect: (id: number) => void;

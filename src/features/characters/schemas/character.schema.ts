@@ -13,6 +13,14 @@ export const characterSchema = z.object({
   episode: z.array(z.httpUrl()),
 });
 
+export const characterSummarySchema = characterSchema.pick({
+  id: true,
+  name: true,
+  status: true,
+  species: true,
+  image: true,
+});
+
 export const characterPageSchema = z.object({
   info: z.object({
     count: z.int().nonnegative(),
@@ -29,4 +37,5 @@ export const characterOrCharactersSchema = z
 
 export type CharacterStatus = z.infer<typeof characterStatusSchema>;
 export type Character = z.infer<typeof characterSchema>;
+export type CharacterSummary = z.infer<typeof characterSummarySchema>;
 export type CharacterPage = z.infer<typeof characterPageSchema>;

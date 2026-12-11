@@ -68,7 +68,7 @@ export function parseSearchParams(raw: RawSearchParams): AppState {
   };
 }
 
-function otherSlot(slot: Slot): Slot {
+export function otherSlot(slot: Slot): Slot {
   return slot === 1 ? 2 : 1;
 }
 

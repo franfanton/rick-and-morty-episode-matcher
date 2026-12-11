@@ -74,6 +74,7 @@ src/
     characters/
       api/            getCharacters.ts, getCharactersByIds.ts
       components/     CharacterPanel, CharacterList, CharacterCard, SelectedCharacterBar, ClearSelectionButton, CharacterSearch, StatusFilter
+      lib/            selectedCharacter.ts, toCharacterSummary.ts
       schemas/        character.schema.ts
     episodes/
       api/            getEpisodesByIds.ts
@@ -144,6 +145,7 @@ Los tipos de TypeScript se infieren de los schemas (`z.infer`); no se declaran a
 - `characterSchema`: `id` (entero positivo), `name` (string), `status`, `species` (string), `image` (URL), `episode` (array de URLs).
 - `characterPageSchema`: `info` (`count`, `pages`, `next` nullable, `prev` nullable) y `results` (array de `characterSchema`).
 - `characterOrCharactersSchema`: acepta un personaje o un array y siempre devuelve un array (usa `toArray`).
+- `characterSummarySchema`: `characterSchema.pick` de `id`, `name`, `status`, `species` e `image`. Es lo que se manda al cliente (sin `episode`).
 
 `episode.schema.ts`:
 
@@ -308,7 +310,10 @@ Detalles de comportamiento:
   - Presentacional: recibe `onSelect`; no usa `useUrlState`.
 - `CharacterList`:
   - Contenedor de altura fija con `overflow-y: auto`; 1 columna en mobile y 2 en pantallas anchas.
+  - Recibe `CharacterSummary[]`, armados con `toCharacterSummary` (objetos nuevos sin `episode`, para no serializar los episodios al cliente).
   - Usa `useUrlState` y pasa a cada card `isSelected`, `blockedBySlot` y `onSelect`.
+  - Mientras `isPending`, ignora los clics y el contenedor lleva `aria-busy`.
+  - `<ul role="list">`: con `list-style: none` Safari/VoiceOver deja de anunciarlo como lista.
 - `StatusFilter`: `role="radiogroup"` con 4 opciones (`role="radio"`, `aria-checked`) y navegación con flechas; "All" quita el parámetro.
 - `CharacterSearch`:
   - `<label>` visualmente oculto conectado al input con un `id` de `useId`.
@@ -416,6 +421,7 @@ Unitarios:
 - `applyChange`, `toSearchParams` y `buildHref`: cambios de nombre, estado y `clearFilters` vuelven a página 1; la selección se mantiene; seleccionar el elegido del otro slot no cambia nada; seleccionar el ya elegido deselecciona; un slot no toca al otro; defaults omitidos.
 - `extractEpisodeIds`: URLs válidas; URL mal formada ignorada; duplicados eliminados.
 - `toArray`: objeto → `[objeto]`; array → mismo array.
+- `toCharacterSummary`: devuelve un objeto nuevo con los 5 campos y sin `episode`.
 - Schemas: un objeto válido parsea; un status desconocido falla; objeto o array → siempre array.
 - `fetchJson`: 200 válido → `ok`; 404 → `not-found`; 500 → `error`; body inválido → `error`; timeout o error de red → `error`.
 - `getCharacters`: arma la URL con los parámetros presentes y omite los ausentes.
@@ -424,6 +430,7 @@ Unitarios:
 Componentes:
 
 - `CharacterCard`: muestra nombre, especie y status en texto; `aria-pressed` según selección; el clic llama a la selección; bloqueada → `disabled` y etiqueta `Selected in #X`.
+- `CharacterList`: una card por personaje; la elegida del slot está presionada; la elegida del otro slot está bloqueada; el clic navega con el href esperado; con la navegación pendiente, `aria-busy` y el clic no navega.
 - `SelectedCharacterBar`: estado vacío; muestra el elegido; `Clear selection` deselecciona; estado "not found"; estado de error con `Couldn't load the selected character.` y sin botón.
 - `CharacterSearch`: con timers falsos, escribir varias letras dispara una sola navegación con `replace` y página 1.
 - `StatusFilter`: es un `radiogroup`; elegir `Dead` navega con `status=dead` y página 1; `All` quita el parámetro.
