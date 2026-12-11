@@ -83,6 +83,7 @@ src/
   shared/
     components/       Pagination, EmptyState, ErrorState, PortalBackground, Skeleton
     lib/              http.ts, toArray.ts
+    testing/          setupFetchMock.ts (helpers de tests; excluidos de la cobertura)
   lib/
     searchParams.ts   schema Zod de la URL, parseo y armado de URLs
     useUrlState.ts    hook cliente para navegar cambiando el estado de la URL
@@ -109,8 +110,10 @@ Comportamiento conocido (verificado):
 - La lista devuelve `info` (`count`, `pages`, `next`, `prev`) y `results`, con hasta 20 personajes por página. El tamaño de página no se puede cambiar.
 - Con varios IDs devuelve un array; con un solo ID devuelve un objeto. Aplica a `/character` y a `/episode`.
 - Cada personaje trae `episode`: un array de URLs de episodios (ej. `https://rickandmortyapi.com/api/episode/1`).
-- Un filtro sin resultados y una página fuera de rango devuelven un error 4xx. Confirmar el código y el cuerpo exactos con curl en la tarea T3.1.
-- Al pedir varios IDs donde alguno no existe, se espera que devuelva solo los existentes. Confirmar en T3.1.
+- Una búsqueda sin resultados y una página fuera de rango devuelven 404 con `{"error":"There is nothing here"}`.
+- Un ID inexistente pedido solo devuelve 404 con `{"error":"Character not found"}`.
+- Al pedir varios IDs donde alguno no existe, devuelve 200 con un array que solo trae los existentes.
+- La app decide por el código 404, nunca por el texto del campo `error`.
 
 Reglas de uso:
 
@@ -231,7 +234,12 @@ Cómo se interpreta `not-found` según el contexto:
 
 1. `await searchParams` (en las versiones recientes de Next es una Promise) y `parseSearchParams`.
 2. Pide los personajes elegidos en un solo request (`getCharactersByIds([c1, c2])`, solo los presentes).
-3. Renderiza:
+3. Para cada slot con selección, busca su personaje por `id` en el resultado:
+   - `ok` y el `id` está en el array → ese personaje.
+   - `ok` y el `id` no está en el array (con varios IDs la API devuelve 200 solo con los existentes, ver §5) → el slot queda como `Character not found`.
+   - `not-found` (caso de un solo ID) → el slot queda como `Character not found`.
+   - `error` → ver "Aislamiento de errores": las listas siguen funcionando, la barra de cada slot con selección muestra el error y la comparación muestra su `ErrorState`.
+4. Renderiza:
    - Header.
    - Dos `CharacterPanel` (uno por slot), cada uno dentro de un `Suspense` con `key` derivada de su `ListState`, para que vuelva a mostrar el skeleton al cambiar de página o filtros.
    - `EpisodeComparisonPanel` dentro de su propio `Suspense`.
@@ -244,12 +252,23 @@ Cómo se interpreta `not-found` según el contexto:
 
 `EpisodeComparisonPanel` (Server Component, async):
 
+- Si `getCharactersByIds` dio `error`, renderiza `EpisodeComparison` en modo error, con una o con dos selecciones. Tiene prioridad sobre el modo validación.
 - Si falta alguna selección, renderiza `EpisodeComparison` en modo validación, sin requests.
 - Con las dos selecciones: junta los IDs de episodios de ambos personajes, pide la unión en un solo request, calcula `compareEpisodes` y renderiza las tres secciones.
+
+`EpisodeComparison` decide qué mostrar según el modo que le pasa el panel:
+
+- Modo error: renderiza `ErrorState` con `Couldn't load the selected characters. Try again.` y `Retry`. Vive en este componente para poder testearlo con Jest; el panel es un Server Component async y no se testea (§16).
+- Modo validación: el mensaje para 0 o 1 selecciones.
+- Con las dos selecciones: las tres secciones con sus contadores.
 
 Aislamiento de errores:
 
 - Los errores recuperables (API caída, timeout, 5xx) no lanzan excepciones. Llegan como `ApiResult` y cada panel renderiza su propio `ErrorState`. Si falla la lista #2, la lista #1 y la comparación siguen funcionando.
+- Si `getCharactersByIds` da `error`:
+  - Las dos listas siguen funcionando (búsqueda, filtro, paginación y selección).
+  - La `SelectedCharacterBar` de cada slot con selección muestra `Couldn't load the selected character.`, sin botón propio.
+  - La zona de comparación muestra su `ErrorState` con `Couldn't load the selected characters. Try again.` y `Retry`, también si hay una sola selección. Como `router.refresh()` vuelve a pedir todo, ese único botón reintenta también los personajes elegidos.
 - Solo los errores inesperados (bugs) llegan a `app/error.tsx`.
 
 Reintento:
@@ -270,7 +289,7 @@ Server o client: solo son client los que tienen interacción (`"use client"`).
 | `StatusFilter`           | client | Control segmentado (`radiogroup`) que actualiza `status`                        |
 | `Pagination`             | server | Links "Previous" / "Next" y "Page X of Y", armados con `buildHref`              |
 | `EpisodeComparisonPanel` | server | Pide los episodios y calcula la comparación                                     |
-| `EpisodeComparison`      | server | Estado de validación o las tres secciones                                       |
+| `EpisodeComparison`      | server | Estado de error, de validación o las tres secciones                             |
 | `EpisodeSection`         | server | Título con contador, subtítulo, lista o vacío                                   |
 | `EpisodeRow`             | server | `S01E01 - Pilot - December 2, 2013`                                             |
 | `EmptyState`             | server | Mensaje + acción opcional (link armado con `buildHref`), con `PortalBackground` |
@@ -310,6 +329,7 @@ Listas:
 - Barra de selección vacía: `No character selected`
 - Barra de selección: `Selected: {name}` + botón `Clear selection` (aria-label `Clear selection in Character #{slot}`)
 - Personaje elegido inexistente: `Character not found` + botón `Clear selection`
+- Error al cargar el personaje elegido: `Couldn't load the selected character.` (sin botón; el `Retry` está en la comparación)
 - Etiqueta en card bloqueada: `Selected in #{otherSlot}`
 - Buscador: placeholder `Search by name`; label oculto `Search characters in Character #{slot}`
 - Filtro de estado: opciones `All`, `Alive`, `Dead`, `Unknown`; aria-label del grupo `Filter Character #{slot} by status`
@@ -335,6 +355,7 @@ Comparación:
   - `{name1} and {name2} don't share any episodes.`
   - `{name2} has no episodes without {name1}.`
 - Error: `Couldn't load episodes. Try again.` + botón `Retry`
+- Error al cargar los personajes elegidos (con una o dos selecciones): `Couldn't load the selected characters. Try again.` + botón `Retry`
 
 Página (`app/error.tsx`):
 
@@ -394,11 +415,11 @@ Unitarios:
 Componentes:
 
 - `CharacterCard`: muestra nombre, especie y status en texto; `aria-pressed` según selección; el clic llama a la selección; bloqueada → `disabled` y etiqueta `Selected in #X`.
-- `SelectedCharacterBar`: estado vacío; muestra el elegido; `Clear selection` deselecciona; estado "not found".
+- `SelectedCharacterBar`: estado vacío; muestra el elegido; `Clear selection` deselecciona; estado "not found"; estado de error con `Couldn't load the selected character.` y sin botón.
 - `CharacterSearch`: con timers falsos, escribir varias letras dispara una sola navegación con `replace` y página 1.
 - `StatusFilter`: es un `radiogroup`; elegir `Dead` navega con `status=dead` y página 1; `All` quita el parámetro.
 - `Pagination`: sin "Previous" en la página 1; sin "Next" en la última; hrefs correctos preservando el resto del estado.
-- `EpisodeComparison`: mensaje con 0 selecciones; mensaje con 1; con 2, las tres secciones con contadores correctos; mensajes de vacío por sección.
+- `EpisodeComparison`: mensaje con 0 selecciones; mensaje con 1; con 2, las tres secciones con contadores correctos; mensajes de vacío por sección; error de los personajes elegidos muestra `Couldn't load the selected characters. Try again.` con `Retry`.
 - `ErrorState`: `Retry` llama a `router.refresh`.
 
 No se testean con Jest los Server Components async (`page.tsx` y paneles); su lógica vive en funciones y componentes testeados. Los tests E2E quedan fuera de alcance (sección 2).
