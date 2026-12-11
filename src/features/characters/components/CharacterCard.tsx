@@ -32,16 +32,16 @@ export function CharacterCard({
       aria-pressed={isSelected}
       disabled={blockedBySlot !== null}
       onClick={() => onSelect(character.id)}
-      className="flex w-full items-center gap-3 rounded-lg border border-border bg-surface p-3 text-left transition-colors hover:border-primary/60 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-border aria-pressed:border-primary aria-pressed:ring-2 aria-pressed:ring-primary"
+      className="group relative flex h-full w-full items-center gap-3 rounded-lg border border-border bg-surface p-3 text-left transition-colors hover:border-primary/60 disabled:cursor-not-allowed disabled:hover:border-border aria-pressed:border-primary aria-pressed:ring-2 aria-pressed:ring-primary"
     >
       <Image
         src={character.image}
         alt=""
         width={64}
         height={64}
-        className="size-16 shrink-0 rounded-md"
+        className="size-16 shrink-0 rounded-md group-disabled:opacity-60"
       />
-      <span className="flex min-w-0 flex-col gap-1">
+      <span className="flex min-w-0 flex-col gap-1 group-disabled:opacity-60">
         <span className="truncate font-medium text-text">{character.name}</span>
         <span className="flex items-center gap-2 text-sm text-text">
           <span
@@ -50,15 +50,17 @@ export function CharacterCard({
           />
           {character.status}
         </span>
-        <span className="truncate text-sm text-text-muted">
+        <span
+          className={`truncate text-sm text-text-muted ${blockedBySlot !== null ? "pr-24" : ""}`}
+        >
           {character.species}
         </span>
-        {blockedBySlot !== null && (
-          <span className="text-xs font-medium text-accent-morty">
-            Selected in #{blockedBySlot}
-          </span>
-        )}
       </span>
+      {blockedBySlot !== null && (
+        <span className="absolute right-2 bottom-2 rounded-full bg-accent-morty px-2 py-0.5 text-xs font-medium text-background">
+          Selected in #{blockedBySlot}
+        </span>
+      )}
     </button>
   );
 }

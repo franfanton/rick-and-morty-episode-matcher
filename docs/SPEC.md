@@ -319,12 +319,12 @@ Detalles de comportamiento:
 
 - `CharacterCard`:
   - Es un `<button type="button">` con `aria-pressed` según esté elegido.
-  - Si está elegido en el otro slot: `disabled` y muestra la etiqueta "Selected in #X".
+  - Si está elegido en el otro slot: `disabled` y muestra la etiqueta "Selected in #X" como badge superpuesto (posición absoluta en la esquina inferior derecha). No cambia el alto: todas las cards miden lo mismo. La opacidad de bloqueada se aplica a la imagen y al texto, no al badge.
   - El status se muestra con punto de color y con texto (nunca solo color).
   - Imagen con `next/image` y `alt=""` (decorativa: el nombre ya es texto dentro del botón; con `alt` se leería dos veces).
   - Presentacional: recibe `onSelect`; no usa `useUrlState`.
 - `CharacterList`:
-  - Contenedor de altura fija con `overflow-y: auto`; 1 columna en mobile y 2 en pantallas anchas.
+  - Contenedor de altura fija con `overflow-y: auto`; 1 columna hasta `xl` y 2 desde `xl` (entre `md` y `xl` las dos listas van lado a lado y las cards serían demasiado angostas para 2 columnas).
   - Recibe `CharacterSummary[]`, armados con `toCharacterSummary` (objetos nuevos sin `episode`, para no serializar los episodios al cliente).
   - Usa `useUrlState` y pasa a cada card `isSelected`, `blockedBySlot` y `onSelect`.
   - Mientras `isPending`, ignora los clics y el contenedor lleva `aria-busy`.
