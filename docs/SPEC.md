@@ -73,7 +73,7 @@ src/
   features/
     characters/
       api/            getCharacters.ts, getCharactersByIds.ts
-      components/     CharacterPanel, CharacterList, CharacterCard, SelectedCharacterBar, CharacterSearch, StatusFilter
+      components/     CharacterPanel, CharacterList, CharacterCard, SelectedCharacterBar, ClearSelectionButton, CharacterSearch, StatusFilter
       schemas/        character.schema.ts
     episodes/
       api/            getEpisodesByIds.ts
@@ -284,7 +284,8 @@ Server o client: solo son client los que tienen interacción (`"use client"`).
 | `CharacterPanel`         | server | Pide la página y arma el bloque de una lista                                    |
 | `CharacterList`          | client | Grilla de cards dentro de un contenedor con scroll interno                      |
 | `CharacterCard`          | client | Botón de selección (toggle) con imagen, nombre, status y especie                |
-| `SelectedCharacterBar`   | client | Muestra el elegido del slot y permite quitarlo                                  |
+| `SelectedCharacterBar`   | server | Muestra el elegido del slot; el botón para quitarlo es `ClearSelectionButton`   |
+| `ClearSelectionButton`   | client | Botón "Clear selection" que deselecciona el slot con `useUrlState`              |
 | `CharacterSearch`        | client | Input con debounce que actualiza `name`                                         |
 | `StatusFilter`           | client | Control segmentado (`radiogroup`) que actualiza `status`                        |
 | `Pagination`             | server | Links "Previous" / "Next" y "Page X of Y", armados con `buildHref`              |
