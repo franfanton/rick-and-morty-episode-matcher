@@ -357,6 +357,11 @@ Comparación:
 - Error: `Couldn't load episodes. Try again.` + botón `Retry`
 - Error al cargar los personajes elegidos (con una o dos selecciones): `Couldn't load the selected characters. Try again.` + botón `Retry`
 
+Carga (visualmente ocultos, para lectores de pantalla; los skeletons son decorativos):
+
+- Lista: `Loading characters…`
+- Comparación: `Loading episodes…`
+
 Página (`app/error.tsx`):
 
 - `Something went wrong.` + botón `Retry`
