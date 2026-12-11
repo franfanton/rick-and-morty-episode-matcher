@@ -148,7 +148,7 @@ Registro de decisiones de arquitectura (ADR) del proyecto. Cada una tiene su con
 - Lanzar excepciones y depender de `error.tsx`: es por segmento de ruta, no por sección, y una falla tiraría toda la página.
 - Reintento automático: con el botón manual alcanza.
 
-**Consecuencias.** El reintento usa `router.refresh()` dentro de `startTransition`, porque `reset()` solo no vuelve a pedir los datos al server.
+**Consecuencias.** `ErrorState` reintenta con `router.refresh()` dentro de `startTransition`. `app/error.tsx` usa la prop `retry()` de Next 16.3+, que vuelve a pedir los datos; `reset()` no lo hace.
 
 ## ADR-009 · Estructura por feature
 

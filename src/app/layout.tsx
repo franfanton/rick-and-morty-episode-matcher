@@ -24,7 +24,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <header className="bg-header px-4 py-5">
+          <h1 className="mx-auto max-w-7xl text-2xl font-bold text-text">
+            Rick and Morty Episode Matcher
+          </h1>
+        </header>
+        {children}
+      </body>
     </html>
   );
 }

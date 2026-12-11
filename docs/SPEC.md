@@ -73,7 +73,7 @@ src/
   features/
     characters/
       api/            getCharacters.ts, getCharactersByIds.ts
-      components/     CharacterPanel, CharacterList, CharacterCard, SelectedCharacterBar, ClearSelectionButton, CharacterSearch, StatusFilter
+      components/     CharacterPanel, CharacterResults, CharacterResultsLoader, CharacterResultsSkeleton, CharacterList, CharacterCard, SelectedCharacterBar, ClearSelectionButton, CharacterSearch, StatusFilter
       lib/            selectedCharacter.ts, toCharacterSummary.ts
       schemas/        character.schema.ts
     episodes/
@@ -236,21 +236,32 @@ Cómo se interpreta `not-found` según el contexto:
 
 1. `await searchParams` (en las versiones recientes de Next es una Promise) y `parseSearchParams`.
 2. Pide los personajes elegidos en un solo request (`getCharactersByIds([c1, c2])`, solo los presentes).
-3. Para cada slot con selección, busca su personaje por `id` en el resultado:
+3. Para cada slot resuelve su selección con `resolveSelectedCharacter` (`features/characters/lib/selectedCharacter.ts`; sin selección → `none`):
    - `ok` y el `id` está en el array → ese personaje.
    - `ok` y el `id` no está en el array (con varios IDs la API devuelve 200 solo con los existentes, ver §5) → el slot queda como `Character not found`.
    - `not-found` (caso de un solo ID) → el slot queda como `Character not found`.
    - `error` → ver "Aislamiento de errores": las listas siguen funcionando, la barra de cada slot con selección muestra el error y la comparación muestra su `ErrorState`.
 4. Renderiza:
-   - Header.
-   - Dos `CharacterPanel` (uno por slot), cada uno dentro de un `Suspense` con `key` derivada de su `ListState`, para que vuelva a mostrar el skeleton al cambiar de página o filtros.
+   - Dos `CharacterPanel` (uno por slot).
    - `EpisodeComparisonPanel` dentro de su propio `Suspense`.
 
-`CharacterPanel` (Server Component, async):
+El header vive en `app/layout.tsx`, así se ve también durante `loading.tsx` y `error.tsx`.
 
-- Recibe el slot, el `AppState` completo (para armar links que preserven el resto del estado) y el personaje elegido de su slot (o "no encontrado").
-- Pide su página con `getCharacters`.
-- Renderiza el título, `SelectedCharacterBar`, la barra de filtros (`CharacterSearch` + `StatusFilter`), `CharacterList` y `Pagination`; o el estado vacío o de error que corresponda.
+`CharacterPanel` (Server Component, sincrónico):
+
+- Recibe el slot, el `AppState` completo (para armar links que preserven el resto del estado) y la selección resuelta de su slot (`SelectedCharacter`).
+- Renderiza el título, `SelectedCharacterBar`, la barra de filtros (`CharacterSearch` + `StatusFilter`) y un `Suspense` con `fallback` `CharacterResultsSkeleton` alrededor de `CharacterResultsLoader`.
+- La `key` del `Suspense` se deriva de `page`, `name` y `status` del slot: vuelve a mostrar el skeleton al cambiar de página o filtros. No incluye `selectedId`: seleccionar no debe remontar la lista (la espera la cubre el `aria-busy` de `CharacterList`).
+- El `Suspense` envuelve solo los resultados: el título, la barra y los filtros nunca se remontan (si el buscador se remontara con cada cambio de `name`, perdería el foco y el texto).
+
+`CharacterResultsLoader` (Server Component, async): pide la página con `getCharacters` y renderiza `CharacterResults`.
+
+`CharacterResults` (Server Component, sincrónico, testeado):
+
+- `ok` → `CharacterList` (con `toCharacterSummary`) y `Pagination`.
+- `not-found` en página 1 → `EmptyState` "sin resultados"; el link `Clear filters` solo aparece si hay nombre o estado.
+- `not-found` en página mayor a 1 → `EmptyState` "página inexistente" con `Go to page 1`.
+- `error` → `ErrorState`.
 
 `EpisodeComparisonPanel` (Server Component, async):
 
@@ -275,30 +286,34 @@ Aislamiento de errores:
 
 Reintento:
 
-- `ErrorState` y `app/error.tsx` reintentan con `router.refresh()` dentro de `startTransition` (en `error.tsx`, además `reset()`). `reset()` solo no vuelve a pedir los datos al server.
+- `ErrorState` reintenta con `router.refresh()` dentro de `startTransition`.
+- `app/error.tsx` usa la prop `retry()` (estable desde Next 16.3), que vuelve a pedir los datos y re-renderiza el segmento. `reset()` no vuelve a pedir los datos, por eso no se usa.
 
 ## 12. Componentes
 
 Server o client: solo son client los que tienen interacción (`"use client"`).
 
-| Componente               | Tipo   | Responsabilidad                                                                 |
-| ------------------------ | ------ | ------------------------------------------------------------------------------- |
-| `CharacterPanel`         | server | Pide la página y arma el bloque de una lista                                    |
-| `CharacterList`          | client | Grilla de cards dentro de un contenedor con scroll interno                      |
-| `CharacterCard`          | client | Botón de selección (toggle) con imagen, nombre, status y especie                |
-| `SelectedCharacterBar`   | server | Muestra el elegido del slot; el botón para quitarlo es `ClearSelectionButton`   |
-| `ClearSelectionButton`   | client | Botón "Clear selection" que deselecciona el slot con `useUrlState`              |
-| `CharacterSearch`        | client | Input con debounce que actualiza `name`                                         |
-| `StatusFilter`           | client | Control segmentado (`radiogroup`) que actualiza `status`                        |
-| `Pagination`             | server | Links "Previous" / "Next" y "Page X of Y", armados con `buildHref`              |
-| `EpisodeComparisonPanel` | server | Pide los episodios y calcula la comparación                                     |
-| `EpisodeComparison`      | server | Estado de error, de validación o las tres secciones                             |
-| `EpisodeSection`         | server | Título con contador, subtítulo, lista o vacío                                   |
-| `EpisodeRow`             | server | `S01E01 - Pilot - December 2, 2013`                                             |
-| `EmptyState`             | server | Mensaje + acción opcional (link armado con `buildHref`), con `PortalBackground` |
-| `ErrorState`             | client | Mensaje + botón "Retry"                                                         |
-| `PortalBackground`       | server | Portal verde en CSS con animación sutil; respeta `prefers-reduced-motion`       |
-| `Skeleton`               | server | Placeholders de carga de cards y filas                                          |
+| Componente                 | Tipo   | Responsabilidad                                                                 |
+| -------------------------- | ------ | ------------------------------------------------------------------------------- |
+| `CharacterPanel`           | server | Título, barra de selección, filtros y `Suspense` de los resultados (sincrónico) |
+| `CharacterResults`         | server | Lista y paginación, o el estado vacío o de error de la lista                    |
+| `CharacterResultsLoader`   | server | Pide la página con `getCharacters` (async) y renderiza `CharacterResults`       |
+| `CharacterResultsSkeleton` | server | Skeleton de la lista con la misma grilla que `CharacterList`                    |
+| `CharacterList`            | client | Grilla de cards dentro de un contenedor con scroll interno                      |
+| `CharacterCard`            | client | Botón de selección (toggle) con imagen, nombre, status y especie                |
+| `SelectedCharacterBar`     | server | Muestra el elegido del slot; el botón para quitarlo es `ClearSelectionButton`   |
+| `ClearSelectionButton`     | client | Botón "Clear selection" que deselecciona el slot con `useUrlState`              |
+| `CharacterSearch`          | client | Input con debounce que actualiza `name`                                         |
+| `StatusFilter`             | client | Control segmentado (`radiogroup`) que actualiza `status`                        |
+| `Pagination`               | server | Links "Previous" / "Next" y "Page X of Y", armados con `buildHref`              |
+| `EpisodeComparisonPanel`   | server | Pide los episodios y calcula la comparación                                     |
+| `EpisodeComparison`        | server | Estado de error, de validación o las tres secciones                             |
+| `EpisodeSection`           | server | Título con contador, subtítulo, lista o vacío                                   |
+| `EpisodeRow`               | server | `S01E01 - Pilot - December 2, 2013`                                             |
+| `EmptyState`               | server | Mensaje + acción opcional (link armado con `buildHref`), con `PortalBackground` |
+| `ErrorState`               | client | Mensaje + botón "Retry"                                                         |
+| `PortalBackground`         | server | Portal verde en CSS con animación sutil; respeta `prefers-reduced-motion`       |
+| `Skeleton`                 | server | Placeholders de carga de cards y filas                                          |
 
 Detalles de comportamiento:
 
@@ -343,7 +358,7 @@ Listas:
 - Buscador: placeholder `Search by name`; label oculto `Search characters in Character #{slot}`
 - Filtro de estado: opciones `All`, `Alive`, `Dead`, `Unknown`; aria-label del grupo `Filter Character #{slot} by status`
 - Paginación: `Previous`, `Next`, `Page {page} of {pages}`; aria-label `Character #{slot} pagination`
-- Sin resultados: `No characters found` + (si hay búsqueda) ` for "{name}"` + link `Clear filters`
+- Sin resultados: `No characters found` + (si hay búsqueda) ` for "{name}"` + (si hay búsqueda o filtro de estado) link `Clear filters`
 - Página inexistente: `This page doesn't exist` + link `Go to page 1`
 - Error: `Couldn't load characters. Try again.` + botón `Retry`
 
@@ -437,6 +452,9 @@ Componentes:
 - `Pagination`: sin "Previous" en la página 1; sin "Next" en la última; hrefs correctos preservando el resto del estado.
 - `EpisodeComparison`: mensaje con 0 selecciones; mensaje con 1; con 2, las tres secciones con contadores correctos; mensajes de vacío por sección; error de los personajes elegidos muestra `Couldn't load the selected characters. Try again.` con `Retry`.
 - `ErrorState`: `Retry` llama a `router.refresh`.
+- `resolveSelectedCharacter`: sin selección → `none` (aunque el resultado sea `error`); `error`; `not-found`; `ok` con el `id` → `found` con el nombre; `ok` sin el `id` → `not-found`.
+- `CharacterResults`: lista y paginación; sin resultados con nombre (texto y `Clear filters`); solo con estado (`Clear filters` sin ` for`); sin filtros (sin link); página inexistente con `Go to page 1`; error con `Retry`.
+- `app/error.tsx`: muestra el mensaje y `Retry` llama a `retry`.
 
 No se testean con Jest los Server Components async (`page.tsx` y paneles); su lógica vive en funciones y componentes testeados. Los tests E2E quedan fuera de alcance (sección 2).
 

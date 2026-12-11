@@ -39,7 +39,7 @@ export type ListChange =
   | { type: "clearFilters" }
   | { type: "select"; id: number | null };
 
-const SLOTS = [1, 2] as const satisfies readonly Slot[];
+export const SLOTS = [1, 2] as const satisfies readonly Slot[];
 
 export type RawSearchParams = Record<string, string | string[] | undefined>;
 

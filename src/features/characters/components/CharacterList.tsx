@@ -6,6 +6,7 @@ import { useUrlState } from "@/lib/useUrlState";
 import type { CharacterSummary } from "../schemas/character.schema";
 
 import { CharacterCard } from "./CharacterCard";
+import { CHARACTER_GRID_CLASS } from "./characterGrid";
 
 type CharacterListProps = {
   slot: Slot;
@@ -28,7 +29,7 @@ export function CharacterList({ slot, characters }: CharacterListProps) {
     <ul
       role="list"
       aria-busy={isPending || undefined}
-      className="grid h-[28rem] grid-cols-1 content-start gap-3 overflow-y-auto p-1 transition-opacity aria-busy:opacity-70 lg:grid-cols-2"
+      className={`${CHARACTER_GRID_CLASS} transition-opacity aria-busy:opacity-70`}
     >
       {characters.map((character) => (
         <li key={character.id}>
