@@ -89,7 +89,7 @@ src/
 - Foco visible en todo lo interactivo.
 - El status siempre con texto, no solo con color.
 - Atributos `id` solo cuando el HTML los necesita (`htmlFor`, `aria-labelledby`) y siempre generados con `useId`, nunca escritos a mano.
-- Imágenes con `next/image` y `alt` descriptivo.
+- Imágenes con `next/image` y `alt` descriptivo; `alt=""` si es decorativa (el mismo texto ya está al lado, como en `CharacterCard`).
 
 ## Tests
 

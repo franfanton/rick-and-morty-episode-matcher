@@ -303,8 +303,11 @@ Detalles de comportamiento:
   - Es un `<button type="button">` con `aria-pressed` según esté elegido.
   - Si está elegido en el otro slot: `disabled` y muestra la etiqueta "Selected in #X".
   - El status se muestra con punto de color y con texto (nunca solo color).
-  - Imagen con `next/image` y `alt` igual al nombre del personaje.
-- `CharacterList`: contenedor de altura fija con `overflow-y: auto`; 1 columna en mobile y 2 en pantallas anchas.
+  - Imagen con `next/image` y `alt=""` (decorativa: el nombre ya es texto dentro del botón; con `alt` se leería dos veces).
+  - Presentacional: recibe `onSelect`; no usa `useUrlState`.
+- `CharacterList`:
+  - Contenedor de altura fija con `overflow-y: auto`; 1 columna en mobile y 2 en pantallas anchas.
+  - Usa `useUrlState` y pasa a cada card `isSelected`, `blockedBySlot` y `onSelect`.
 - `StatusFilter`: `role="radiogroup"` con 4 opciones (`role="radio"`, `aria-checked`) y navegación con flechas; "All" quita el parámetro.
 - `CharacterSearch`:
   - `<label>` visualmente oculto conectado al input con un `id` de `useId`.

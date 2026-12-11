@@ -1,0 +1,61 @@
+import Image from "next/image";
+
+import type { Slot } from "@/lib/searchParams";
+
+import type { Character, CharacterStatus } from "../schemas/character.schema";
+
+type CharacterCardProps = {
+  character: Character;
+  isSelected: boolean;
+  blockedBySlot: Slot | null;
+  onSelect: (id: number) => void;
+};
+
+const STATUS_DOT_CLASS: Record<CharacterStatus, string> = {
+  Alive: "bg-status-alive",
+  Dead: "bg-status-dead",
+  unknown: "bg-status-unknown",
+};
+
+export function CharacterCard({
+  character,
+  isSelected,
+  blockedBySlot,
+  onSelect,
+}: CharacterCardProps) {
+  return (
+    <button
+      type="button"
+      aria-pressed={isSelected}
+      disabled={blockedBySlot !== null}
+      onClick={() => onSelect(character.id)}
+      className="flex w-full items-center gap-3 rounded-lg border border-border bg-surface p-3 text-left transition-colors hover:border-primary/60 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-border aria-pressed:border-primary aria-pressed:ring-2 aria-pressed:ring-primary"
+    >
+      <Image
+        src={character.image}
+        alt=""
+        width={64}
+        height={64}
+        className="size-16 shrink-0 rounded-md"
+      />
+      <span className="flex min-w-0 flex-col gap-1">
+        <span className="truncate font-medium text-text">{character.name}</span>
+        <span className="flex items-center gap-2 text-sm text-text">
+          <span
+            aria-hidden="true"
+            className={`size-2 shrink-0 rounded-full ${STATUS_DOT_CLASS[character.status]}`}
+          />
+          {character.status}
+        </span>
+        <span className="truncate text-sm text-text-muted">
+          {character.species}
+        </span>
+        {blockedBySlot !== null && (
+          <span className="text-xs font-medium text-accent-morty">
+            Selected in #{blockedBySlot}
+          </span>
+        )}
+      </span>
+    </button>
+  );
+}
