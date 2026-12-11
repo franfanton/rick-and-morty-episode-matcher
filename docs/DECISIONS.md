@@ -251,7 +251,7 @@ Registro de decisiones de arquitectura (ADR) del proyecto. Cada una tiene su con
 - ESLint + Prettier.
 - Una rama por bloque de trabajo, con PR, Conventional Commits y merge sin squash (para preservar los commits de TDD).
 - `main` protegida: solo se mergea con el CI en verde.
-- CI con GitHub Actions: lint, typecheck, tests con cobertura y build.
+- CI con GitHub Actions: formato, lint, typecheck, tests con cobertura y build.
 - Deploy en Vercel: automático desde `main` y con previews por PR.
 
 **Alternativas descartadas.**

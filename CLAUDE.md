@@ -36,6 +36,7 @@ npm run build          # build de producción
 npm run lint           # ESLint
 npm run typecheck      # next typegen && tsc --noEmit
 npm run format         # Prettier
+npm run format:check   # Prettier (solo verifica)
 npm test               # Jest
 npm run test:watch
 npm run test:coverage

@@ -407,7 +407,7 @@ No se testean con Jest los Server Components async (`page.tsx` y paneles); su l�
 - Ramas por PR, Conventional Commits, merge sin squash.
 - Una tarea = un commit.
 - En las tareas TDD hay dos commits: `test:` (tests en rojo) y después `feat:` (implementación).
-- CI (en cada push y PR): `npm ci` → lint → typecheck → tests con cobertura → build.
+- CI (en cada push a `main` y en cada PR): `npm ci` → format check → lint → typecheck → tests con cobertura → build.
 - `main` protegida: solo se mergea con el CI en verde.
 
 ## 18. Tareas
@@ -456,7 +456,8 @@ T1.4 · Testing
 
 T1.5 · CI
 
-- `.github/workflows/ci.yml` con Node desde `.nvmrc`: `npm ci`, lint, typecheck, `test:coverage`, build.
+- Script `format:check` (`prettier --check .`).
+- `.github/workflows/ci.yml` con Node desde `.nvmrc`: `npm ci`, `format:check`, lint, typecheck, `test:coverage`, build.
 - Criterio: el workflow pasa en el PR.
 
 Después del merge (manual): branch protection en `main` con el check del CI obligatorio y conexión del repo a Vercel.
