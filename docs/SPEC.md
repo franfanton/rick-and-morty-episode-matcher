@@ -340,7 +340,10 @@ Detalles de comportamiento:
 - `CharacterSearch`:
   - `<label>` visualmente oculto conectado al input con un `id` de `useId`.
   - Inicializa con el `name` de la URL.
+  - `maxLength` igual a `MAX_SEARCH_LENGTH`.
   - Debounce de `SEARCH_DEBOUNCE_MS` y navegación con `replace`.
+  - La navegación del debounce usa el estado más reciente de la URL: no deshace un cambio hecho mientras corría el debounce (por ejemplo, una selección).
+  - Si `name` cambia en la URL por otra vía (link `Clear filters`, botón atrás), el input toma ese valor. Cuando la URL cambia por la navegación del propio buscador, no se pisa lo que se está escribiendo.
 - `Pagination`:
   - `<nav>` con `aria-label`.
   - En la página 1 no se renderiza "Previous"; en la última no se renderiza "Next".
@@ -367,7 +370,7 @@ Listas:
 - Personaje elegido inexistente: `Character not found` + botón `Clear selection`
 - Error al cargar el personaje elegido: `Couldn't load the selected character.` (sin botón; el `Retry` está en la comparación)
 - Etiqueta en card bloqueada: `Selected in #{otherSlot}`
-- Buscador: placeholder `Search by name`; label oculto `Search characters in Character #{slot}`
+- Buscador: placeholder `Search by name`; label oculto `Search by name in Character #{slot}` (contiene el texto visible, WCAG 2.5.3)
 - Filtro de estado: opciones `All`, `Alive`, `Dead`, `Unknown`; aria-label del grupo `Filter Character #{slot} by status`
 - Paginación: `Previous`, `Next`, `Page {page} of {pages}`; aria-label `Character #{slot} pagination`
 - Sin resultados: `No characters found` + (si hay búsqueda) ` for "{name}"` + (si hay búsqueda o filtro de estado) link `Clear filters`
@@ -469,7 +472,7 @@ Componentes:
 - `CharacterAvatar`: ante el evento `error` muestra el fallback y no la imagen.
 - `CharacterList`: una card por personaje; la elegida del slot está presionada; la elegida del otro slot está bloqueada; el clic navega con el href esperado; con la navegación pendiente, `aria-busy` y el clic no navega.
 - `SelectedCharacterBar`: estado vacío; muestra el elegido; `Clear selection` deselecciona; estado "not found"; estado de error con `Couldn't load the selected character.` y sin botón.
-- `CharacterSearch`: con timers falsos, escribir varias letras dispara una sola navegación con `replace` y página 1.
+- `CharacterSearch`: label y placeholder; arranca con el `name` de la URL; con timers falsos, escribir varias letras dispara una sola navegación con `replace` y página 1, preservando el resto del estado; slot 2 usa `name2`; un `&` no inyecta parámetros; borrar el texto quita el parámetro; un cambio de la URL durante el debounce se preserva; un `name` externo reemplaza el texto; la navegación propia no pisa lo que se sigue escribiendo; desmontar cancela el debounce.
 - `StatusFilter`: es un `radiogroup`; elegir `Dead` navega con `status=dead` y página 1; `All` quita el parámetro.
 - `Pagination`: sin "Previous" en la página 1; sin "Next" en la última; hrefs correctos preservando el resto del estado.
 - `EpisodeComparison`: mensaje con 0 selecciones; mensaje con 1; con 2, las tres secciones con contadores correctos; mensajes de vacío por sección; error de los personajes elegidos muestra `Couldn't load the selected characters. Try again.` con `Retry`; error de episodios muestra `Couldn't load episodes. Try again.` con `Retry`.
