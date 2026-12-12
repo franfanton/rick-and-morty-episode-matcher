@@ -38,7 +38,7 @@ export function SiteHeader() {
           <h1 className="relative font-display text-3xl tracking-wide text-accent-rick text-shadow-lg text-shadow-primary/60 md:text-5xl">
             Rick and Morty Episode Matcher
           </h1>
-          <p className="relative mt-1 text-text">
+          <p className="relative mt-1 font-heading tracking-wide text-text">
             Compare the episodes of any two characters.
           </p>
         </div>

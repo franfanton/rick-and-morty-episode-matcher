@@ -18,7 +18,7 @@ export default function Loading() {
         {SLOTS.map((slot) => (
           <section key={slot} className="flex flex-col gap-4">
             <h2
-              className={`border-l-4 pl-3 text-xl font-semibold text-text ${ACCENT_BORDER_CLASS[slot]}`}
+              className={`border-l-4 pl-3 font-heading text-xl tracking-wide text-text ${ACCENT_BORDER_CLASS[slot]}`}
             >
               Character #{slot}
             </h2>

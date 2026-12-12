@@ -29,7 +29,7 @@ export function EpisodeSection({
       <div className="flex flex-col gap-1">
         <h2
           id={titleId}
-          className={`rounded-lg border-l-4 bg-header px-4 py-3 text-lg font-semibold text-text ${ACCENT_BORDER_CLASS[accent]}`}
+          className={`rounded-lg border-l-4 bg-header px-4 py-3 font-heading text-lg tracking-wide text-text ${ACCENT_BORDER_CLASS[accent]}`}
         >
           {title} ({episodes.length})
         </h2>
