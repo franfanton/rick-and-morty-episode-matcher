@@ -148,7 +148,7 @@ Registro de decisiones de arquitectura (ADR) del proyecto. Cada una tiene su con
 - Lanzar excepciones y depender de `error.tsx`: es por segmento de ruta, no por sección, y una falla tiraría toda la página.
 - Reintento automático: con el botón manual alcanza.
 
-**Consecuencias.** El reintento usa `router.refresh()` dentro de `startTransition`, porque `reset()` solo no vuelve a pedir los datos al server.
+**Consecuencias.** `ErrorState` reintenta con `router.refresh()` dentro de `startTransition`. `app/error.tsx` usa la prop `retry()` de Next 16.3+, que vuelve a pedir los datos; `reset()` no lo hace.
 
 ## ADR-009 · Estructura por feature
 
@@ -227,7 +227,7 @@ Registro de decisiones de arquitectura (ADR) del proyecto. Cada una tiene su con
 
 ## ADR-015 · Tema visual
 
-**Decisión.** Tema oscuro único con la estética de la serie: base "espacio", verde portal como color primario, y celeste y amarillo como acentos (referencia: paleta "rick and morty" de colorswall). Los colores de status van separados de los de marca, para que "Alive" no se confunda con el verde primario. Los estados vacíos usan un portal hecho en CSS.
+**Decisión.** Tema oscuro único con la estética de la serie: base "espacio", verde portal como color primario, y celeste y amarillo como acentos (referencia: paleta "rick and morty" de colorswall). Los colores de status van separados de los de marca, para que "Alive" no se confunda con el verde primario. Los estados vacíos usan un portal hecho en CSS. El header toma la estética de la serie con una fuente display de Google Fonts (Luckiest Guy) y un glow en el verde primario, sin el logo oficial, su tipografía ni assets con copyright.
 
 **Alternativas descartadas.**
 

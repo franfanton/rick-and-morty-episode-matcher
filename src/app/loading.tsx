@@ -1,0 +1,25 @@
+import { CharacterResultsSkeleton } from "@/features/characters/components/CharacterResultsSkeleton";
+import { SLOTS } from "@/lib/searchParams";
+
+import { PAGE_CONTAINER_CLASS } from "./pageContainer";
+
+export default function Loading() {
+  return (
+    <main className={`${PAGE_CONTAINER_CLASS} flex-1 py-6`}>
+      <div className="grid gap-6 md:grid-cols-2">
+        {SLOTS.map((slot) => (
+          <section key={slot} className="flex flex-col gap-4">
+            <h2 className="text-xl font-semibold text-text">
+              Character #{slot}
+            </h2>
+            <div
+              aria-hidden="true"
+              className="min-h-12 rounded-lg border border-border bg-surface motion-safe:animate-pulse"
+            />
+            <CharacterResultsSkeleton />
+          </section>
+        ))}
+      </div>
+    </main>
+  );
+}

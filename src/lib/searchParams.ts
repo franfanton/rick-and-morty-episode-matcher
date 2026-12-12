@@ -39,9 +39,9 @@ export type ListChange =
   | { type: "clearFilters" }
   | { type: "select"; id: number | null };
 
-const SLOTS = [1, 2] as const satisfies readonly Slot[];
+export const SLOTS = [1, 2] as const satisfies readonly Slot[];
 
-type RawSearchParams = Record<string, string | string[] | undefined>;
+export type RawSearchParams = Record<string, string | string[] | undefined>;
 
 function firstValue(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -68,7 +68,7 @@ export function parseSearchParams(raw: RawSearchParams): AppState {
   };
 }
 
-function otherSlot(slot: Slot): Slot {
+export function otherSlot(slot: Slot): Slot {
   return slot === 1 ? 2 : 1;
 }
 

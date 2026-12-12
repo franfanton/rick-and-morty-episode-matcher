@@ -73,7 +73,8 @@ src/
   features/
     characters/
       api/            getCharacters.ts, getCharactersByIds.ts
-      components/     CharacterPanel, CharacterList, CharacterCard, SelectedCharacterBar, CharacterSearch, StatusFilter
+      components/     CharacterPanel, CharacterResults, CharacterResultsLoader, CharacterResultsSkeleton, CharacterList, CharacterCard, CharacterAvatar, SelectedCharacterBar, ClearSelectionButton, CharacterSearch, StatusFilter
+      lib/            selectedCharacter.ts, toCharacterSummary.ts
       schemas/        character.schema.ts
     episodes/
       api/            getEpisodesByIds.ts
@@ -144,6 +145,7 @@ Los tipos de TypeScript se infieren de los schemas (`z.infer`); no se declaran a
 - `characterSchema`: `id` (entero positivo), `name` (string), `status`, `species` (string), `image` (URL), `episode` (array de URLs).
 - `characterPageSchema`: `info` (`count`, `pages`, `next` nullable, `prev` nullable) y `results` (array de `characterSchema`).
 - `characterOrCharactersSchema`: acepta un personaje o un array y siempre devuelve un array (usa `toArray`).
+- `characterSummarySchema`: `characterSchema.pick` de `id`, `name`, `status`, `species` e `image`. Es lo que se manda al cliente (sin `episode`).
 
 `episode.schema.ts`:
 
@@ -234,21 +236,32 @@ Cómo se interpreta `not-found` según el contexto:
 
 1. `await searchParams` (en las versiones recientes de Next es una Promise) y `parseSearchParams`.
 2. Pide los personajes elegidos en un solo request (`getCharactersByIds([c1, c2])`, solo los presentes).
-3. Para cada slot con selección, busca su personaje por `id` en el resultado:
+3. Para cada slot resuelve su selección con `resolveSelectedCharacter` (`features/characters/lib/selectedCharacter.ts`; sin selección → `none`):
    - `ok` y el `id` está en el array → ese personaje.
    - `ok` y el `id` no está en el array (con varios IDs la API devuelve 200 solo con los existentes, ver §5) → el slot queda como `Character not found`.
    - `not-found` (caso de un solo ID) → el slot queda como `Character not found`.
    - `error` → ver "Aislamiento de errores": las listas siguen funcionando, la barra de cada slot con selección muestra el error y la comparación muestra su `ErrorState`.
 4. Renderiza:
-   - Header.
-   - Dos `CharacterPanel` (uno por slot), cada uno dentro de un `Suspense` con `key` derivada de su `ListState`, para que vuelva a mostrar el skeleton al cambiar de página o filtros.
+   - Dos `CharacterPanel` (uno por slot).
    - `EpisodeComparisonPanel` dentro de su propio `Suspense`.
 
-`CharacterPanel` (Server Component, async):
+El header vive en `app/layout.tsx`, así se ve también durante `loading.tsx` y `error.tsx`.
 
-- Recibe el slot, el `AppState` completo (para armar links que preserven el resto del estado) y el personaje elegido de su slot (o "no encontrado").
-- Pide su página con `getCharacters`.
-- Renderiza el título, `SelectedCharacterBar`, la barra de filtros (`CharacterSearch` + `StatusFilter`), `CharacterList` y `Pagination`; o el estado vacío o de error que corresponda.
+`CharacterPanel` (Server Component, sincrónico):
+
+- Recibe el slot, el `AppState` completo (para armar links que preserven el resto del estado) y la selección resuelta de su slot (`SelectedCharacter`).
+- Renderiza el título, `SelectedCharacterBar`, la barra de filtros (`CharacterSearch` + `StatusFilter`) y un `Suspense` con `fallback` `CharacterResultsSkeleton` alrededor de `CharacterResultsLoader`.
+- La `key` del `Suspense` se deriva de `page`, `name` y `status` del slot: vuelve a mostrar el skeleton al cambiar de página o filtros. No incluye `selectedId`: seleccionar no debe remontar la lista (la espera la cubre el `aria-busy` de `CharacterList`).
+- El `Suspense` envuelve solo los resultados: el título, la barra y los filtros nunca se remontan (si el buscador se remontara con cada cambio de `name`, perdería el foco y el texto).
+
+`CharacterResultsLoader` (Server Component, async): pide la página con `getCharacters` y renderiza `CharacterResults`.
+
+`CharacterResults` (Server Component, sincrónico, testeado):
+
+- `ok` → `CharacterList` (con `toCharacterSummary`) y `Pagination`.
+- `not-found` en página 1 → `EmptyState` "sin resultados"; el link `Clear filters` solo aparece si hay nombre o estado.
+- `not-found` en página mayor a 1 → `EmptyState` "página inexistente" con `Go to page 1`.
+- `error` → `ErrorState`.
 
 `EpisodeComparisonPanel` (Server Component, async):
 
@@ -273,38 +286,51 @@ Aislamiento de errores:
 
 Reintento:
 
-- `ErrorState` y `app/error.tsx` reintentan con `router.refresh()` dentro de `startTransition` (en `error.tsx`, además `reset()`). `reset()` solo no vuelve a pedir los datos al server.
+- `ErrorState` reintenta con `router.refresh()` dentro de `startTransition`.
+- `app/error.tsx` usa la prop `retry()` (estable desde Next 16.3), que vuelve a pedir los datos y re-renderiza el segmento. `reset()` no vuelve a pedir los datos, por eso no se usa.
 
 ## 12. Componentes
 
 Server o client: solo son client los que tienen interacción (`"use client"`).
 
-| Componente               | Tipo   | Responsabilidad                                                                 |
-| ------------------------ | ------ | ------------------------------------------------------------------------------- |
-| `CharacterPanel`         | server | Pide la página y arma el bloque de una lista                                    |
-| `CharacterList`          | client | Grilla de cards dentro de un contenedor con scroll interno                      |
-| `CharacterCard`          | client | Botón de selección (toggle) con imagen, nombre, status y especie                |
-| `SelectedCharacterBar`   | client | Muestra el elegido del slot y permite quitarlo                                  |
-| `CharacterSearch`        | client | Input con debounce que actualiza `name`                                         |
-| `StatusFilter`           | client | Control segmentado (`radiogroup`) que actualiza `status`                        |
-| `Pagination`             | server | Links "Previous" / "Next" y "Page X of Y", armados con `buildHref`              |
-| `EpisodeComparisonPanel` | server | Pide los episodios y calcula la comparación                                     |
-| `EpisodeComparison`      | server | Estado de error, de validación o las tres secciones                             |
-| `EpisodeSection`         | server | Título con contador, subtítulo, lista o vacío                                   |
-| `EpisodeRow`             | server | `S01E01 - Pilot - December 2, 2013`                                             |
-| `EmptyState`             | server | Mensaje + acción opcional (link armado con `buildHref`), con `PortalBackground` |
-| `ErrorState`             | client | Mensaje + botón "Retry"                                                         |
-| `PortalBackground`       | server | Portal verde en CSS con animación sutil; respeta `prefers-reduced-motion`       |
-| `Skeleton`               | server | Placeholders de carga de cards y filas                                          |
+| Componente                 | Tipo   | Responsabilidad                                                                 |
+| -------------------------- | ------ | ------------------------------------------------------------------------------- |
+| `CharacterPanel`           | server | Título, barra de selección, filtros y `Suspense` de los resultados (sincrónico) |
+| `CharacterResults`         | server | Lista y paginación, o el estado vacío o de error de la lista                    |
+| `CharacterResultsLoader`   | server | Pide la página con `getCharacters` (async) y renderiza `CharacterResults`       |
+| `CharacterResultsSkeleton` | server | Skeleton de la lista con la misma grilla que `CharacterList`                    |
+| `CharacterList`            | client | Grilla de cards dentro de un contenedor con scroll interno                      |
+| `CharacterCard`            | client | Botón de selección (toggle) con imagen, nombre, status y especie                |
+| `CharacterAvatar`          | client | Imagen 64×64 con placeholder mientras carga y la inicial del nombre si falla    |
+| `SelectedCharacterBar`     | server | Muestra el elegido del slot; el botón para quitarlo es `ClearSelectionButton`   |
+| `ClearSelectionButton`     | client | Botón "Clear selection" que deselecciona el slot con `useUrlState`              |
+| `CharacterSearch`          | client | Input con debounce que actualiza `name`                                         |
+| `StatusFilter`             | client | Control segmentado (`radiogroup`) que actualiza `status`                        |
+| `Pagination`               | server | Links "Previous" / "Next" y "Page X of Y", armados con `buildHref`              |
+| `EpisodeComparisonPanel`   | server | Pide los episodios y calcula la comparación                                     |
+| `EpisodeComparison`        | server | Estado de error, de validación o las tres secciones                             |
+| `EpisodeSection`           | server | Título con contador, subtítulo, lista o vacío                                   |
+| `EpisodeRow`               | server | `S01E01 - Pilot - December 2, 2013`                                             |
+| `EmptyState`               | server | Mensaje + acción opcional (link armado con `buildHref`), con `PortalBackground` |
+| `ErrorState`               | client | Mensaje + botón "Retry"                                                         |
+| `PortalBackground`         | server | Portal verde en CSS con animación sutil; respeta `prefers-reduced-motion`       |
+| `Skeleton`                 | server | Placeholders de carga de cards y filas                                          |
 
 Detalles de comportamiento:
 
 - `CharacterCard`:
   - Es un `<button type="button">` con `aria-pressed` según esté elegido.
-  - Si está elegido en el otro slot: `disabled` y muestra la etiqueta "Selected in #X".
+  - Si está elegido en el otro slot: `disabled` y muestra la etiqueta "Selected in #X" como badge superpuesto (posición absoluta en la esquina inferior derecha). No cambia el alto: todas las cards miden lo mismo. La opacidad de bloqueada se aplica a la imagen y al texto, no al badge.
   - El status se muestra con punto de color y con texto (nunca solo color).
-  - Imagen con `next/image` y `alt` igual al nombre del personaje.
-- `CharacterList`: contenedor de altura fija con `overflow-y: auto`; 1 columna en mobile y 2 en pantallas anchas.
+  - Imagen con `next/image` y `alt=""` (decorativa: el nombre ya es texto dentro del botón; con `alt` se leería dos veces).
+  - Presentacional: recibe `onSelect`; no usa `useUrlState`.
+  - La imagen usa `CharacterAvatar`: placeholder del mismo tamaño mientras carga (`animate-pulse` solo con `motion-safe`) y, si falla, la inicial del nombre sobre `bg-surface`, sin ícono roto. Ningún estado cambia el tamaño de la card.
+- `CharacterList`:
+  - Contenedor de altura fija con `overflow-y: auto`; 1 columna hasta `xl` y 2 desde `xl` (entre `md` y `xl` las dos listas van lado a lado y las cards serían demasiado angostas para 2 columnas).
+  - Recibe `CharacterSummary[]`, armados con `toCharacterSummary` (objetos nuevos sin `episode`, para no serializar los episodios al cliente).
+  - Usa `useUrlState` y pasa a cada card `isSelected`, `blockedBySlot` y `onSelect`.
+  - Mientras `isPending`, ignora los clics y el contenedor lleva `aria-busy`.
+  - `<ul role="list">`: con `list-style: none` Safari/VoiceOver deja de anunciarlo como lista.
 - `StatusFilter`: `role="radiogroup"` con 4 opciones (`role="radio"`, `aria-checked`) y navegación con flechas; "All" quita el parámetro.
 - `CharacterSearch`:
   - `<label>` visualmente oculto conectado al input con un `id` de `useId`.
@@ -320,6 +346,7 @@ Detalles de comportamiento:
 Generales:
 
 - Título de la pestaña y del header: `Rick and Morty Episode Matcher`
+- Subtítulo del header: `Compare the episodes of any two characters.`
 - Descripción (metadata): `Pick two Rick and Morty characters and compare their episodes: the ones only each of them appears in, and the ones they share.`
 - `<html lang="en">`
 
@@ -334,7 +361,7 @@ Listas:
 - Buscador: placeholder `Search by name`; label oculto `Search characters in Character #{slot}`
 - Filtro de estado: opciones `All`, `Alive`, `Dead`, `Unknown`; aria-label del grupo `Filter Character #{slot} by status`
 - Paginación: `Previous`, `Next`, `Page {page} of {pages}`; aria-label `Character #{slot} pagination`
-- Sin resultados: `No characters found` + (si hay búsqueda) ` for "{name}"` + link `Clear filters`
+- Sin resultados: `No characters found` + (si hay búsqueda) ` for "{name}"` + (si hay búsqueda o filtro de estado) link `Clear filters`
 - Página inexistente: `This page doesn't exist` + link `Go to page 1`
 - Error: `Couldn't load characters. Try again.` + botón `Retry`
 
@@ -356,6 +383,11 @@ Comparación:
   - `{name2} has no episodes without {name1}.`
 - Error: `Couldn't load episodes. Try again.` + botón `Retry`
 - Error al cargar los personajes elegidos (con una o dos selecciones): `Couldn't load the selected characters. Try again.` + botón `Retry`
+
+Carga (visualmente ocultos, para lectores de pantalla; los skeletons son decorativos):
+
+- Lista: `Loading characters…`
+- Comparación: `Loading episodes…`
 
 Página (`app/error.tsx`):
 
@@ -386,6 +418,10 @@ Tema oscuro único. Los colores se definen una sola vez como tokens de Tailwind 
   - Mobile: listas y secciones apiladas; en la barra de filtros, el buscador a ancho completo y el filtro de estado debajo.
   - Desde `md`: las dos listas lado a lado.
   - Desde `lg`: las tres secciones de episodios lado a lado.
+- Header:
+  - Fuente display `Luckiest Guy` (`next/font/google`, token `font-display`), solo en el título.
+  - Título en `accent-rick` con glow (`text-shadow`) en `primary`; subtítulo en `text`.
+  - El header y el `<main>` comparten el contenedor (`PAGE_CONTAINER_CLASS`: `max-w-7xl` y `px-4`), así el título queda alineado con los paneles.
 
 ## 15. Seguridad
 
@@ -407,6 +443,7 @@ Unitarios:
 - `applyChange`, `toSearchParams` y `buildHref`: cambios de nombre, estado y `clearFilters` vuelven a página 1; la selección se mantiene; seleccionar el elegido del otro slot no cambia nada; seleccionar el ya elegido deselecciona; un slot no toca al otro; defaults omitidos.
 - `extractEpisodeIds`: URLs válidas; URL mal formada ignorada; duplicados eliminados.
 - `toArray`: objeto → `[objeto]`; array → mismo array.
+- `toCharacterSummary`: devuelve un objeto nuevo con los 5 campos y sin `episode`.
 - Schemas: un objeto válido parsea; un status desconocido falla; objeto o array → siempre array.
 - `fetchJson`: 200 válido → `ok`; 404 → `not-found`; 500 → `error`; body inválido → `error`; timeout o error de red → `error`.
 - `getCharacters`: arma la URL con los parámetros presentes y omite los ausentes.
@@ -415,12 +452,17 @@ Unitarios:
 Componentes:
 
 - `CharacterCard`: muestra nombre, especie y status en texto; `aria-pressed` según selección; el clic llama a la selección; bloqueada → `disabled` y etiqueta `Selected in #X`.
+- `CharacterAvatar`: ante el evento `error` muestra el fallback y no la imagen.
+- `CharacterList`: una card por personaje; la elegida del slot está presionada; la elegida del otro slot está bloqueada; el clic navega con el href esperado; con la navegación pendiente, `aria-busy` y el clic no navega.
 - `SelectedCharacterBar`: estado vacío; muestra el elegido; `Clear selection` deselecciona; estado "not found"; estado de error con `Couldn't load the selected character.` y sin botón.
 - `CharacterSearch`: con timers falsos, escribir varias letras dispara una sola navegación con `replace` y página 1.
 - `StatusFilter`: es un `radiogroup`; elegir `Dead` navega con `status=dead` y página 1; `All` quita el parámetro.
 - `Pagination`: sin "Previous" en la página 1; sin "Next" en la última; hrefs correctos preservando el resto del estado.
 - `EpisodeComparison`: mensaje con 0 selecciones; mensaje con 1; con 2, las tres secciones con contadores correctos; mensajes de vacío por sección; error de los personajes elegidos muestra `Couldn't load the selected characters. Try again.` con `Retry`.
 - `ErrorState`: `Retry` llama a `router.refresh`.
+- `resolveSelectedCharacter`: sin selección → `none` (aunque el resultado sea `error`); `error`; `not-found`; `ok` con el `id` → `found` con el nombre; `ok` sin el `id` → `not-found`.
+- `CharacterResults`: lista y paginación; sin resultados con nombre (texto y `Clear filters`); solo con estado (`Clear filters` sin ` for`); sin filtros (sin link); página inexistente con `Go to page 1`; error con `Retry`.
+- `app/error.tsx`: muestra el mensaje y `Retry` llama a `retry`.
 
 No se testean con Jest los Server Components async (`page.tsx` y paneles); su lógica vive en funciones y componentes testeados. Los tests E2E quedan fuera de alcance (sección 2).
 
