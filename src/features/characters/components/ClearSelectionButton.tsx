@@ -5,14 +5,20 @@ import { useUrlState } from "@/lib/useUrlState";
 
 type ClearSelectionButtonProps = {
   slot: Slot;
+  focusTargetId: string;
 };
 
-export function ClearSelectionButton({ slot }: ClearSelectionButtonProps) {
+export function ClearSelectionButton({
+  slot,
+  focusTargetId,
+}: ClearSelectionButtonProps) {
   const { update, isPending } = useUrlState();
 
   function handleClear() {
     if (isPending) return;
     update(slot, { type: "select", id: null });
+    // This button unmounts once the URL changes, which would drop focus to <body>.
+    document.getElementById(focusTargetId)?.focus();
   }
 
   return (

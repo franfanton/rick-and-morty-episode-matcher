@@ -7,6 +7,7 @@ import { ClearSelectionButton } from "./ClearSelectionButton";
 type SelectedCharacterBarProps = {
   slot: Slot;
   selection: SelectedCharacter;
+  focusTargetId: string;
 };
 
 function SelectionText({ selection }: { selection: SelectedCharacter }) {
@@ -27,6 +28,7 @@ function SelectionText({ selection }: { selection: SelectedCharacter }) {
 export function SelectedCharacterBar({
   slot,
   selection,
+  focusTargetId,
 }: SelectedCharacterBarProps) {
   const canClear =
     selection.status === "found" || selection.status === "not-found";
@@ -34,7 +36,9 @@ export function SelectedCharacterBar({
   return (
     <div className="flex min-h-12 items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-2">
       <SelectionText selection={selection} />
-      {canClear && <ClearSelectionButton slot={slot} />}
+      {canClear && (
+        <ClearSelectionButton slot={slot} focusTargetId={focusTargetId} />
+      )}
     </div>
   );
 }
