@@ -70,11 +70,14 @@ src/
     loading.tsx
     error.tsx
     globals.css
+    icon.svg          favicon (portal con los colores del tema)
+    pageContainer.ts  clases del contenedor que comparten el header y el <main>
   features/
     characters/
       api/            getCharacters.ts, getCharactersByIds.ts
       components/     CharacterPanel, CharacterResults, CharacterResultsLoader, CharacterResultsSkeleton, CharacterList, CharacterCard, CharacterAvatar, SelectedCharacterBar, ClearSelectionButton, CharacterSearch, StatusFilter
-      lib/            selectedCharacter.ts, toCharacterSummary.ts
+                      characterGrid.ts, filterBar.ts (clases de layout que comparten los componentes y sus placeholders de carga)
+      lib/            selectedCharacter.ts, toCharacterSummary.ts, statusFilterLabels.ts
       schemas/        character.schema.ts
     episodes/
       api/            getEpisodesByIds.ts
@@ -83,8 +86,9 @@ src/
       schemas/        episode.schema.ts
   shared/
     components/       Pagination, EmptyState, ErrorState, PortalBackground, Skeleton
+                      paginationLayout.ts (alto mínimo que comparten Pagination y el skeleton de la lista)
     lib/              http.ts, toArray.ts, accent.ts
-    testing/          setupFetchMock.ts (helpers de tests; excluidos de la cobertura)
+    testing/          setupFetchMock.ts, mockNavigation.ts (helpers de tests; excluidos de la cobertura)
   lib/
     searchParams.ts   schema Zod de la URL, parseo y armado de URLs
     useUrlState.ts    hook cliente para navegar cambiando el estado de la URL
