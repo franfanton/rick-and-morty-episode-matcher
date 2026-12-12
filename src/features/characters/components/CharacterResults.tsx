@@ -13,6 +13,7 @@ import { STATUS_FILTER_LABELS } from "../lib/statusFilterLabels";
 import { toCharacterSummary } from "../lib/toCharacterSummary";
 import type { CharacterPage } from "../schemas/character.schema";
 
+import { CHARACTER_RESULTS_CLASS } from "./characterGrid";
 import { CharacterList } from "./CharacterList";
 
 type CharacterResultsProps = {
@@ -59,7 +60,7 @@ export function CharacterResults({
   switch (result.status) {
     case "ok":
       return (
-        <div className="flex flex-col gap-4">
+        <div className={CHARACTER_RESULTS_CLASS}>
           <CharacterList
             slot={slot}
             characters={result.data.results.map(toCharacterSummary)}
