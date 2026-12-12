@@ -378,7 +378,12 @@ Listas:
 - Buscador: placeholder `Search by name`; label oculto `Search by name in Character #{slot}` (contiene el texto visible, WCAG 2.5.3)
 - Filtro de estado: opciones `All`, `Alive`, `Dead`, `Unknown`; aria-label del grupo `Filter Character #{slot} by status`
 - Paginación: `Previous`, `Next`, `Page {page} of {pages}`; aria-label `Character #{slot} pagination`
-- Sin resultados: `No characters found` + (si hay búsqueda) ` for "{name}"` + (si hay búsqueda o filtro de estado) link `Clear filters`
+- Sin resultados (sin punto final; `{Status}` es el texto visible del filtro de estado: `Alive`, `Dead` o `Unknown`):
+  - Con búsqueda y estado: `No characters found for "{name}" with status {Status}`
+  - Solo con estado: `No characters found with status {Status}`
+  - Solo con búsqueda: `No characters found for "{name}"`
+  - Sin filtros: `No characters found`
+  - Si hay búsqueda o filtro de estado, link `Clear filters`
 - Página inexistente: `This page doesn't exist` + link `Go to page 1`
 - Error: `Couldn't load characters. Try again.` + botón `Retry`
 
@@ -484,7 +489,7 @@ Componentes:
 - `EpisodeComparison`: mensaje con 0 selecciones; mensaje con 1; con 2, las tres secciones con contadores correctos; mensajes de vacío por sección; error de los personajes elegidos muestra `Couldn't load the selected characters. Try again.` con `Retry`; error de episodios muestra `Couldn't load episodes. Try again.` con `Retry`.
 - `ErrorState`: `Retry` llama a `router.refresh`.
 - `resolveSelectedCharacter`: sin selección → `none` (aunque el resultado sea `error`); `error`; `not-found`; `ok` con el `id` → `found` con el nombre; `ok` sin el `id` → `not-found`.
-- `CharacterResults`: lista y paginación; sin resultados con nombre (texto y `Clear filters`); solo con estado (`Clear filters` sin ` for`); sin filtros (sin link); página inexistente con `Go to page 1`; error con `Retry`.
+- `CharacterResults`: lista y paginación; sin resultados con nombre y estado (texto y `Clear filters`); solo con nombre; solo con estado (`with status`, sin ` for`); sin filtros (sin link); página inexistente con `Go to page 1`; error con `Retry`.
 - `app/error.tsx`: muestra el mensaje y `Retry` llama a `retry`.
 
 No se testean con Jest los Server Components async (`page.tsx` y paneles); su lógica vive en funciones y componentes testeados. Los tests E2E quedan fuera de alcance (sección 2).
