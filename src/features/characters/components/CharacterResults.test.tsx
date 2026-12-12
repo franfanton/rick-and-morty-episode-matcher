@@ -68,7 +68,7 @@ describe("CharacterResults", () => {
     ).toHaveTextContent("Page 1 of 42");
   });
 
-  it("shows no results for the search with a link to clear the filters", () => {
+  it("shows no results for the search and status with a link to clear the filters", () => {
     const state = appState(
       { name: "rick & morty", status: "alive", selectedId: 1 },
       { selectedId: 5 },
@@ -83,11 +83,31 @@ describe("CharacterResults", () => {
     );
 
     expect(
-      screen.getByText('No characters found for "rick & morty"'),
+      screen.getByText(
+        'No characters found for "rick & morty" with status Alive',
+      ),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Clear filters" })).toHaveAttribute(
       "href",
       "/?c1=1&c2=5",
+    );
+  });
+
+  it("shows no results for the search when only the name is set", () => {
+    render(
+      <CharacterResults
+        slot={1}
+        state={appState({ name: "rick" })}
+        result={{ status: "not-found" }}
+      />,
+    );
+
+    expect(
+      screen.getByText('No characters found for "rick"'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Clear filters" })).toHaveAttribute(
+      "href",
+      "/",
     );
   });
 
@@ -113,7 +133,9 @@ describe("CharacterResults", () => {
       />,
     );
 
-    expect(screen.getByText("No characters found")).toBeInTheDocument();
+    expect(
+      screen.getByText("No characters found with status Dead"),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Clear filters" })).toHaveAttribute(
       "href",
       "/",

@@ -5,6 +5,8 @@ import { useRef, type KeyboardEvent } from "react";
 import type { Slot, StatusFilterValue } from "@/lib/searchParams";
 import { useUrlState } from "@/lib/useUrlState";
 
+import { STATUS_FILTER_LABELS } from "../lib/statusFilterLabels";
+
 type StatusOption = {
   label: string;
   value: StatusFilterValue | null;
@@ -12,9 +14,9 @@ type StatusOption = {
 
 const STATUS_OPTIONS: StatusOption[] = [
   { label: "All", value: null },
-  { label: "Alive", value: "alive" },
-  { label: "Dead", value: "dead" },
-  { label: "Unknown", value: "unknown" },
+  { label: STATUS_FILTER_LABELS.alive, value: "alive" },
+  { label: STATUS_FILTER_LABELS.dead, value: "dead" },
+  { label: STATUS_FILTER_LABELS.unknown, value: "unknown" },
 ];
 
 const ARROW_STEPS: Record<string, number> = {
