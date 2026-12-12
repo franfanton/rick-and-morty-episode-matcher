@@ -253,6 +253,7 @@ El header vive en `app/layout.tsx`, así se ve también durante `loading.tsx` y 
 - Renderiza el título, `SelectedCharacterBar`, la barra de filtros (`CharacterSearch` + `StatusFilter`) y un `Suspense` con `fallback` `CharacterResultsSkeleton` alrededor de `CharacterResultsLoader`.
 - La `key` del `Suspense` se deriva de `page`, `name` y `status` del slot: vuelve a mostrar el skeleton al cambiar de página o filtros. No incluye `selectedId`: seleccionar no debe remontar la lista (la espera la cubre el `aria-busy` de `CharacterList`).
 - El `Suspense` envuelve solo los resultados: el título, la barra y los filtros nunca se remontan (si el buscador se remontara con cada cambio de `name`, perdería el foco y el texto).
+- El `<section>` lleva `aria-labelledby` al título, con el id generado por `useId` (funciona en Server Components). El título tiene `tabIndex={-1}` para recibir el foco al quitar la selección (ver `ClearSelectionButton` en §12).
 
 `CharacterResultsLoader` (Server Component, async): pide la página con `getCharacters` y renderiza `CharacterResults`.
 
@@ -302,7 +303,7 @@ Server o client: solo son client los que tienen interacción (`"use client"`).
 | `CharacterPanel`            | server | Título, barra de selección, filtros y `Suspense` de los resultados (sincrónico) |
 | `CharacterResults`          | server | Lista y paginación, o el estado vacío o de error de la lista                    |
 | `CharacterResultsLoader`    | server | Pide la página con `getCharacters` (async) y renderiza `CharacterResults`       |
-| `CharacterResultsSkeleton`  | server | Skeleton de la lista con la misma grilla que `CharacterList`                    |
+| `CharacterResultsSkeleton`  | server | Skeleton de la lista y de la paginación, con el layout de `CharacterResults`    |
 | `CharacterList`             | client | Grilla de cards dentro de un contenedor con scroll interno                      |
 | `CharacterCard`             | client | Botón de selección (toggle) con imagen, nombre, status y especie                |
 | `CharacterAvatar`           | client | Imagen 64×64 con placeholder mientras carga y la inicial del nombre si falla    |
@@ -349,9 +350,15 @@ Detalles de comportamiento:
   - Debounce de `SEARCH_DEBOUNCE_MS` y navegación con `replace`.
   - La navegación del debounce usa el estado más reciente de la URL: no deshace un cambio hecho mientras corría el debounce (por ejemplo, una selección).
   - Si `name` cambia en la URL por otra vía (link `Clear filters`, botón atrás), el input toma ese valor. Cuando la URL cambia por la navegación del propio buscador, no se pisa lo que se está escribiendo.
+- `ClearSelectionButton`:
+  - Al quitar la selección mueve el foco al título del panel: el botón desaparece al cambiar la URL y, si no, el foco caería al `<body>`.
+  - Con una navegación pendiente no hace nada (ni navega ni mueve el foco).
+- `CharacterResultsSkeleton`:
+  - Reserva el lugar de la paginación con el mismo layout que `CharacterResults` (clases compartidas), así la lista y lo que está debajo no saltan al terminar la carga.
 - `Pagination`:
   - `<nav>` con `aria-label`.
   - En la página 1 no se renderiza "Previous"; en la última no se renderiza "Next".
+  - Alto mínimo igual al de un link, así `Page 1 of 1` (sin links) mide lo mismo que el placeholder del skeleton.
 - `EpisodeSection`:
   - `<section>` con `aria-labelledby` apuntando a su título, con el id generado por `useId`.
   - Desde `lg` (secciones lado a lado), la lista y el estado vacío tienen la misma altura fija (`h-96`) en las tres secciones. Por debajo de `lg`, la lista usa `max-h-96` (scroll solo si es larga) y el estado vacío tiene su altura natural.
@@ -482,7 +489,7 @@ Componentes:
 - `CharacterCard`: muestra nombre, especie y status en texto; `aria-pressed` según selección; el clic llama a la selección; bloqueada → `disabled` y etiqueta `Selected in #X`.
 - `CharacterAvatar`: ante el evento `error` muestra el fallback y no la imagen.
 - `CharacterList`: una card por personaje; la elegida del slot está presionada; la elegida del otro slot está bloqueada; el clic navega con el href esperado; con la navegación pendiente, `aria-busy` y el clic no navega.
-- `SelectedCharacterBar`: estado vacío; muestra el elegido; `Clear selection` deselecciona; estado "not found"; estado de error con `Couldn't load the selected character.` y sin botón.
+- `SelectedCharacterBar`: estado vacío; muestra el elegido; `Clear selection` deselecciona y mueve el foco al título del panel (también desde "not found"); estado "not found"; estado de error con `Couldn't load the selected character.` y sin botón; con la navegación pendiente, el clic no navega y el foco queda en el botón.
 - `CharacterSearch`: label y placeholder; arranca con el `name` de la URL; con timers falsos, escribir varias letras dispara una sola navegación con `replace` y página 1, preservando el resto del estado; slot 2 usa `name2`; un `&` no inyecta parámetros; borrar el texto quita el parámetro; un cambio de la URL durante el debounce se preserva; un `name` externo reemplaza el texto; la navegación propia no pisa lo que se sigue escribiendo; desmontar cancela el debounce.
 - `StatusFilter`: es un `radiogroup` con las 4 opciones en orden y la de la URL marcada (`All` sin `status`); elegir `Dead` navega con `push`, `status=dead` y página 1, preservando el resto del estado; `All` quita el parámetro; slot 2 usa `status2`; solo la opción marcada es tabulable; las flechas mueven el foco y eligen, con vuelta circular; con una navegación pendiente, elegir igual navega.
 - `Pagination`: sin "Previous" en la página 1; sin "Next" en la última; hrefs correctos preservando el resto del estado.
@@ -656,6 +663,8 @@ T7.1 · Pasada de accesibilidad y responsive
 - Contraste validado con una herramienta.
 - Revisión en 375px, 768px y 1280px.
 - `prefers-reduced-motion` respetado.
+- Foco al título del panel después de `Clear selection` (§12).
+- Placeholder de la paginación en `CharacterResultsSkeleton` (§12). Criterio: el `top` del panel 2 (mobile) y de la comparación (`md` y `xl`) es el mismo durante la carga y después.
 
 T7.2 · README en castellano, con esta estructura:
 
