@@ -1,5 +1,7 @@
 "use client";
 
+import { PAGE_CONTAINER_CLASS } from "./pageContainer";
+
 type ErrorPageProps = {
   error: unknown;
   retry: () => void;
@@ -7,7 +9,7 @@ type ErrorPageProps = {
 
 export default function ErrorPage({ retry }: ErrorPageProps) {
   return (
-    <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">
+    <main className={`${PAGE_CONTAINER_CLASS} flex-1 py-6`}>
       <div
         role="alert"
         className="flex flex-col items-center gap-4 rounded-lg border border-border bg-surface p-6 text-center"

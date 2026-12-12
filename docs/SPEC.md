@@ -346,6 +346,7 @@ Detalles de comportamiento:
 Generales:
 
 - Título de la pestaña y del header: `Rick and Morty Episode Matcher`
+- Subtítulo del header: `Compare the episodes of any two characters.`
 - Descripción (metadata): `Pick two Rick and Morty characters and compare their episodes: the ones only each of them appears in, and the ones they share.`
 - `<html lang="en">`
 
@@ -417,6 +418,10 @@ Tema oscuro único. Los colores se definen una sola vez como tokens de Tailwind 
   - Mobile: listas y secciones apiladas; en la barra de filtros, el buscador a ancho completo y el filtro de estado debajo.
   - Desde `md`: las dos listas lado a lado.
   - Desde `lg`: las tres secciones de episodios lado a lado.
+- Header:
+  - Fuente display `Luckiest Guy` (`next/font/google`, token `font-display`), solo en el título.
+  - Título en `accent-rick` con glow (`text-shadow`) en `primary`; subtítulo en `text`.
+  - El header y el `<main>` comparten el contenedor (`PAGE_CONTAINER_CLASS`: `max-w-7xl` y `px-4`), así el título queda alineado con los paneles.
 
 ## 15. Seguridad
 

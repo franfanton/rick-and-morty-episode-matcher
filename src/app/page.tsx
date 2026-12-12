@@ -3,6 +3,8 @@ import { CharacterPanel } from "@/features/characters/components/CharacterPanel"
 import { resolveSelectedCharacter } from "@/features/characters/lib/selectedCharacter";
 import { parseSearchParams, SLOTS } from "@/lib/searchParams";
 
+import { PAGE_CONTAINER_CLASS } from "./pageContainer";
+
 export default async function Home({ searchParams }: PageProps<"/">) {
   const state = parseSearchParams(await searchParams);
   const selectedIds = SLOTS.map((slot) => state[slot].selectedId).filter(
@@ -11,7 +13,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const selected = await getCharactersByIds(selectedIds);
 
   return (
-    <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">
+    <main className={`${PAGE_CONTAINER_CLASS} flex-1 py-6`}>
       <div className="grid gap-6 md:grid-cols-2">
         {SLOTS.map((slot) => (
           <CharacterPanel

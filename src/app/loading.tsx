@@ -1,9 +1,11 @@
 import { CharacterResultsSkeleton } from "@/features/characters/components/CharacterResultsSkeleton";
 import { SLOTS } from "@/lib/searchParams";
 
+import { PAGE_CONTAINER_CLASS } from "./pageContainer";
+
 export default function Loading() {
   return (
-    <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">
+    <main className={`${PAGE_CONTAINER_CLASS} flex-1 py-6`}>
       <div className="grid gap-6 md:grid-cols-2">
         {SLOTS.map((slot) => (
           <section key={slot} className="flex flex-col gap-4">
