@@ -153,6 +153,40 @@ describe("CharacterSearch", () => {
     expect(searchbox()).toHaveValue("rick s");
   });
 
+  it("does not navigate on mount, keeping the page", () => {
+    const { push, replace } = mockNavigation("page1=2");
+
+    render(<CharacterSearch slot={1} />);
+    advance(400);
+
+    expect(replace).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("does not navigate with a name that comes from the URL on mount", () => {
+    const { push, replace } = mockNavigation("name1=rick&page1=2");
+
+    render(<CharacterSearch slot={1} />);
+    advance(400);
+
+    expect(searchbox()).toHaveValue("rick");
+    expect(replace).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("does not navigate when the back button brings a name and a page", () => {
+    mockNavigation();
+
+    const { rerender } = render(<CharacterSearch slot={1} />);
+    const { push, replace } = mockNavigation("name1=rick&page1=3");
+    rerender(<CharacterSearch slot={1} />);
+    advance(400);
+
+    expect(searchbox()).toHaveValue("rick");
+    expect(replace).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+  });
+
   it("does not navigate when unmounted before the debounce ends", async () => {
     const user = setupUser();
     const { replace } = mockNavigation();
