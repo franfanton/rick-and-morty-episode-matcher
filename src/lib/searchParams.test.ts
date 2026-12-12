@@ -7,6 +7,7 @@ import {
 import {
   applyChange,
   buildHref,
+  normalizeName,
   parseSearchParams,
   toSearchParams,
   type AppState,
@@ -321,5 +322,30 @@ describe("buildHref", () => {
     const state = stateWith({ 1: { name: "rick & morty" } });
 
     expect(buildHref(state)).toBe("/?name1=rick+%26+morty");
+  });
+});
+
+describe("normalizeName", () => {
+  it("returns null for an empty or blank name", () => {
+    expect(normalizeName("")).toBeNull();
+    expect(normalizeName("   ")).toBeNull();
+  });
+
+  it("trims surrounding spaces", () => {
+    expect(normalizeName("  rick  ")).toBe("rick");
+  });
+
+  it("does not leave a trailing space when cutting to MAX_SEARCH_LENGTH", () => {
+    const name = `${"a".repeat(MAX_SEARCH_LENGTH - 1)} bbb`;
+
+    expect(normalizeName(name)).toBe("a".repeat(MAX_SEARCH_LENGTH - 1));
+  });
+
+  it("is idempotent", () => {
+    const name = `  ${"a".repeat(MAX_SEARCH_LENGTH - 1)} bbb`;
+    const once = normalizeName(name);
+
+    expect(once).not.toBeNull();
+    expect(normalizeName(once ?? "")).toBe(once);
   });
 });

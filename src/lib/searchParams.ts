@@ -11,7 +11,7 @@ export type StatusFilterValue = z.infer<typeof statusFilterSchema>;
 
 const DEFAULT_PAGE = 1;
 
-function normalizeName(name: string): string | null {
+export function normalizeName(name: string): string | null {
   const trimmed = name.trim();
   return trimmed === "" ? null : trimmed.slice(0, MAX_SEARCH_LENGTH).trimEnd();
 }
