@@ -1,0 +1,52 @@
+import { useId } from "react";
+
+import { EmptyState } from "@/shared/components/EmptyState";
+
+import type { Episode } from "../schemas/episode.schema";
+
+import { EpisodeRow } from "./EpisodeRow";
+
+type EpisodeSectionProps = {
+  title: string;
+  subtitle: string;
+  episodes: Episode[];
+  emptyMessage: string;
+};
+
+export function EpisodeSection({
+  title,
+  subtitle,
+  episodes,
+  emptyMessage,
+}: EpisodeSectionProps) {
+  const titleId = useId();
+
+  return (
+    <section aria-labelledby={titleId} className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <h2
+          id={titleId}
+          className="rounded-lg bg-header px-4 py-3 text-lg font-semibold text-text"
+        >
+          {title} ({episodes.length})
+        </h2>
+        <p className="px-1 text-sm text-text-muted">{subtitle}</p>
+      </div>
+      {episodes.length > 0 ? (
+        // Tailwind's list-style: none makes Safari/VoiceOver drop the implicit list role.
+        <ul
+          role="list"
+          className="divide-y divide-border rounded-lg border border-border bg-surface"
+        >
+          {episodes.map((episode) => (
+            <li key={episode.id} className="px-4 py-2">
+              <EpisodeRow episode={episode} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <EmptyState message={emptyMessage} />
+      )}
+    </section>
+  );
+}
