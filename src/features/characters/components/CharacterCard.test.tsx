@@ -42,6 +42,16 @@ describe("CharacterCard", () => {
     expect(screen.getByText("Human")).toBeInTheDocument();
   });
 
+  it("shows the full name as a tooltip", () => {
+    const { card } = renderCard();
+
+    expect(screen.getByText("Rick Sanchez")).toHaveAttribute(
+      "title",
+      "Rick Sanchez",
+    );
+    expect(card).not.toHaveAccessibleDescription();
+  });
+
   it("renders the image as decorative", () => {
     renderCard();
 

@@ -334,6 +334,7 @@ Detalles de comportamiento:
   - Si está elegido en el otro slot: `disabled` y muestra la etiqueta "Selected in #X" como badge superpuesto (posición absoluta en la esquina inferior derecha). No cambia el alto: todas las cards miden lo mismo. La opacidad de bloqueada se aplica a la imagen y al texto, no al badge.
   - El status se muestra con punto de color y con texto (nunca solo color).
   - Imagen con `next/image` y `alt=""` (decorativa: el nombre ya es texto dentro del botón; con `alt` se leería dos veces).
+  - El nombre se corta con `…` si no entra; su `<span>` lleva `title` con el nombre completo. Va en el span y no en el botón: en el botón, el `title` se expondría como descripción accesible y el nombre se leería dos veces.
   - Presentacional: recibe `onSelect`; no usa `useUrlState`.
   - La imagen usa `CharacterAvatar`: placeholder del mismo tamaño mientras carga (`animate-pulse` solo con `motion-safe`) y, si falla, la inicial del nombre sobre `bg-surface`, sin ícono roto. Ningún estado cambia el tamaño de la card.
 - `CharacterList`:
@@ -495,7 +496,7 @@ Unitarios:
 
 Componentes:
 
-- `CharacterCard`: muestra nombre, especie y status en texto; `aria-pressed` según selección; el clic llama a la selección; bloqueada → `disabled` y etiqueta `Selected in #X`.
+- `CharacterCard`: muestra nombre, especie y status en texto; el nombre lleva `title` con el nombre completo; `aria-pressed` según selección; el clic llama a la selección; bloqueada → `disabled` y etiqueta `Selected in #X`.
 - `CharacterAvatar`: ante el evento `error` muestra el fallback y no la imagen.
 - `CharacterList`: una card por personaje; la elegida del slot está presionada; la elegida del otro slot está bloqueada; el clic navega con el href esperado; con la navegación pendiente, `aria-busy` y el clic no navega.
 - `SelectedCharacterBar`: estado vacío; muestra el elegido; `Clear selection` deselecciona y mueve el foco al título del panel (también desde "not found"); estado "not found"; estado de error con `Couldn't load the selected character.` y sin botón; con la navegación pendiente, el clic no navega y el foco queda en el botón.
