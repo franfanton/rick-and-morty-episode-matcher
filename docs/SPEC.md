@@ -73,6 +73,8 @@ src/
     icon.svg          favicon (portal con los colores del tema)
     SiteHeader.tsx    header con el fondo espacial
     PageStarfield.tsx capa fija de estrellas de toda la página
+    ShootingStar.tsx  estrella fugaz del fondo (una sola pasada al cargar)
+    shootingStars.ts  posición, ángulo y demora de cada estrella fugaz
     pageContainer.ts  clases del contenedor que comparten el header y el <main>
     panelsGrid.ts     clases de la grilla de paneles que comparten page.tsx y loading.tsx
   features/
@@ -471,6 +473,9 @@ Tema oscuro único. Los colores se definen una sola vez como tokens de Tailwind 
     - Fuera de la columna (los costados en pantallas anchas, donde no hay texto): las mismas estrellas que el header, estáticas. Una máscara horizontal las muestra solo afuera, con una transición de 6rem que termina en el borde de la columna; el ancho sale de `--container-7xl`, el mismo de `PAGE_CONTAINER_CLASS`. En mobile la columna ocupa todo el ancho y quedan solo las tenues.
   - Header, sin fondo propio: dos capas de estrellas más brillantes (una estática y otra que titila lento solo con `motion-safe`) que se desvanecen hacia abajo, un halo del color `background` detrás del texto y un brillo de portal (`primary` al 25% en el centro, `header` al 60% alrededor) que termina transparente.
   - El halo es opaco detrás del título y del subtítulo, con bordes difusos: ninguna estrella queda detrás de una letra. El punto más claro detrás del texto es el centro del brillo (`primary` al 25% sobre `background`): título 6.17:1 y subtítulo 9.28:1.
+  - Estrellas fugaces: ocho trazos de `text` que se desvanecen en la cola, solo con `motion-safe` (sin la animación no se ven). Cada una pasa una sola vez al cargar la página, sin loop, y dura 1.2s; las demoras van de 0.6s a 3.3s, así la última termina a los 4.5s, antes de los 5 segundos de WCAG 2.2.2 (sin control de pausa). La posición, el ángulo y la demora de cada una están en `app/shootingStars.ts`. Nunca cruzan por detrás de un texto, porque cada una va recortada (`overflow: hidden`) a una zona sin texto:
+    - Header (4): la franja de arriba de todo, de 1.5rem de alto, que termina antes del halo (el `py-10` del header menos el `1rem` que el halo sobresale del texto). Son las únicas que se ven en todos los anchos.
+    - Costados (2 en cada uno): la franja entre el borde de la pantalla y la columna del contenido (ancho `(100% - --container-7xl) / 2`, nunca negativo). Donde la columna ocupa todo el ancho las franjas miden 0 y estas estrellas no se ven.
 
 ## 15. Seguridad
 
