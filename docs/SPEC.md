@@ -344,7 +344,11 @@ Detalles de comportamiento:
 - `Pagination`:
   - `<nav>` con `aria-label`.
   - En la página 1 no se renderiza "Previous"; en la última no se renderiza "Next".
-- `EpisodeSection`: `<section>` con `aria-labelledby` apuntando a su título, con el id generado por `useId`.
+- `EpisodeSection`:
+  - `<section>` con `aria-labelledby` apuntando a su título, con el id generado por `useId`.
+  - Desde `lg` (secciones lado a lado), la lista y el estado vacío tienen la misma altura fija (`h-96`) en las tres secciones. Por debajo de `lg`, la lista usa `max-h-96` (scroll solo si es larga) y el estado vacío tiene su altura natural.
+  - La lista scrollea por dentro. El contenedor que scrollea (el `<ul role="list">`) lleva `tabIndex={0}` y `aria-labelledby` al título, para poder scrollear con teclado (regla `scrollable-region-focusable` de axe).
+  - El subtítulo reserva siempre dos líneas, así las listas de las tres columnas arrancan a la misma altura aunque un nombre sea largo.
 
 ## 13. Textos de la UI (inglés, literales)
 
@@ -422,7 +426,7 @@ Tema oscuro único. Los colores se definen una sola vez como tokens de Tailwind 
 - Layout responsive:
   - Mobile: listas y secciones apiladas; en la barra de filtros, el buscador a ancho completo y el filtro de estado debajo.
   - Desde `md`: las dos listas lado a lado.
-  - Desde `lg`: las tres secciones de episodios lado a lado.
+  - Desde `lg`: las tres secciones de episodios lado a lado, con altura fija y scroll interno, como las listas de personajes (detalle en §12).
 - Header:
   - Fuente display `Luckiest Guy` (`next/font/google`, token `font-display`), solo en el título.
   - Título en `accent-rick` con glow (`text-shadow`) en `primary`; subtítulo en `text`.

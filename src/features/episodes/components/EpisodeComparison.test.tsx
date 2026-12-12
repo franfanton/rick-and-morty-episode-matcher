@@ -140,6 +140,34 @@ describe("EpisodeComparison", () => {
     ]);
   });
 
+  it("makes each episode list focusable and named after its section", () => {
+    render(
+      <EpisodeComparison
+        mode={{
+          type: "ready",
+          names: NAMES,
+          episodes: {
+            onlyA: [PILOT],
+            shared: [LAWNMOWER_DOG, ANATOMY_PARK],
+            onlyB: [SHAYM_ALIENS, MEESEEKS, RICK_POTION],
+          },
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByRole("list", { name: "Character #1 - Only Episodes (1)" }),
+    ).toHaveAttribute("tabindex", "0");
+    expect(
+      screen.getByRole("list", {
+        name: "Characters #1 & #2 - Shared Episodes (2)",
+      }),
+    ).toHaveAttribute("tabindex", "0");
+    expect(
+      screen.getByRole("list", { name: "Character #2 - Only Episodes (3)" }),
+    ).toHaveAttribute("tabindex", "0");
+  });
+
   it("shows the empty message in both Only sections when every episode is shared", () => {
     render(
       <EpisodeComparison

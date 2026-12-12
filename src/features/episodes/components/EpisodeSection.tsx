@@ -30,13 +30,15 @@ export function EpisodeSection({
         >
           {title} ({episodes.length})
         </h2>
-        <p className="px-1 text-sm text-text-muted">{subtitle}</p>
+        <p className="min-h-[2lh] px-1 text-sm text-text-muted">{subtitle}</p>
       </div>
       {episodes.length > 0 ? (
         // Tailwind's list-style: none makes Safari/VoiceOver drop the implicit list role.
         <ul
           role="list"
-          className="divide-y divide-border rounded-lg border border-border bg-surface"
+          tabIndex={0}
+          aria-labelledby={titleId}
+          className="max-h-96 divide-y divide-border overflow-y-auto rounded-lg border border-border bg-surface lg:h-96"
         >
           {episodes.map((episode) => (
             <li key={episode.id} className="px-4 py-2">
@@ -45,7 +47,9 @@ export function EpisodeSection({
           ))}
         </ul>
       ) : (
-        <EmptyState message={emptyMessage} />
+        <div className="grid lg:h-96">
+          <EmptyState message={emptyMessage} />
+        </div>
       )}
     </section>
   );
