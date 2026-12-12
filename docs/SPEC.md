@@ -336,7 +336,12 @@ Detalles de comportamiento:
   - Usa `useUrlState` y pasa a cada card `isSelected`, `blockedBySlot` y `onSelect`.
   - Mientras `isPending`, ignora los clics y el contenedor lleva `aria-busy`.
   - `<ul role="list">`: con `list-style: none` Safari/VoiceOver deja de anunciarlo como lista.
-- `StatusFilter`: `role="radiogroup"` con 4 opciones (`role="radio"`, `aria-checked`) y navegación con flechas; "All" quita el parámetro.
+- `StatusFilter`:
+  - `role="radiogroup"` con `aria-label` y 4 `<button type="button" role="radio">` con `aria-checked`. La opción marcada sale de la URL; sin `status`, es "All".
+  - Tabindex roving: solo la opción marcada está en el orden de Tab.
+  - Izquierda/Arriba y Derecha/Abajo mueven el foco a la opción anterior/siguiente (circular) y la eligen.
+  - Navega con `push`; "All" quita el parámetro.
+  - No se bloquea mientras hay una navegación pendiente: gana la última elección.
 - `CharacterSearch`:
   - `<label>` visualmente oculto conectado al input con un `id` de `useId`.
   - Inicializa con el `name` de la URL.
@@ -473,7 +478,7 @@ Componentes:
 - `CharacterList`: una card por personaje; la elegida del slot está presionada; la elegida del otro slot está bloqueada; el clic navega con el href esperado; con la navegación pendiente, `aria-busy` y el clic no navega.
 - `SelectedCharacterBar`: estado vacío; muestra el elegido; `Clear selection` deselecciona; estado "not found"; estado de error con `Couldn't load the selected character.` y sin botón.
 - `CharacterSearch`: label y placeholder; arranca con el `name` de la URL; con timers falsos, escribir varias letras dispara una sola navegación con `replace` y página 1, preservando el resto del estado; slot 2 usa `name2`; un `&` no inyecta parámetros; borrar el texto quita el parámetro; un cambio de la URL durante el debounce se preserva; un `name` externo reemplaza el texto; la navegación propia no pisa lo que se sigue escribiendo; desmontar cancela el debounce.
-- `StatusFilter`: es un `radiogroup`; elegir `Dead` navega con `status=dead` y página 1; `All` quita el parámetro.
+- `StatusFilter`: es un `radiogroup` con las 4 opciones en orden y la de la URL marcada (`All` sin `status`); elegir `Dead` navega con `push`, `status=dead` y página 1, preservando el resto del estado; `All` quita el parámetro; slot 2 usa `status2`; solo la opción marcada es tabulable; las flechas mueven el foco y eligen, con vuelta circular; con una navegación pendiente, elegir igual navega.
 - `Pagination`: sin "Previous" en la página 1; sin "Next" en la última; hrefs correctos preservando el resto del estado.
 - `EpisodeComparison`: mensaje con 0 selecciones; mensaje con 1; con 2, las tres secciones con contadores correctos; mensajes de vacío por sección; error de los personajes elegidos muestra `Couldn't load the selected characters. Try again.` con `Retry`; error de episodios muestra `Couldn't load episodes. Try again.` con `Retry`.
 - `ErrorState`: `Retry` llama a `router.refresh`.
