@@ -7,7 +7,14 @@ import type { SelectedCharacter } from "../lib/selectedCharacter";
 
 import { CharacterResultsLoader } from "./CharacterResultsLoader";
 import { CharacterResultsSkeleton } from "./CharacterResultsSkeleton";
+import { CharacterSearch } from "./CharacterSearch";
+import {
+  FILTER_BAR_CLASS,
+  FILTER_SEARCH_SLOT_CLASS,
+  FILTER_STATUS_SLOT_CLASS,
+} from "./filterBar";
 import { SelectedCharacterBar } from "./SelectedCharacterBar";
+import { StatusFilter } from "./StatusFilter";
 
 type CharacterPanelProps = {
   slot: Slot;
@@ -30,6 +37,14 @@ export function CharacterPanel({
         Character #{slot}
       </h2>
       <SelectedCharacterBar slot={slot} selection={selection} />
+      <div className={FILTER_BAR_CLASS}>
+        <div className={FILTER_SEARCH_SLOT_CLASS}>
+          <CharacterSearch slot={slot} />
+        </div>
+        <div className={FILTER_STATUS_SLOT_CLASS}>
+          <StatusFilter slot={slot} />
+        </div>
+      </div>
       <Suspense
         key={JSON.stringify([page, name, status])}
         fallback={<CharacterResultsSkeleton />}
