@@ -72,6 +72,7 @@ src/
     globals.css
     icon.svg          favicon (portal con los colores del tema)
     pageContainer.ts  clases del contenedor que comparten el header y el <main>
+    panelsGrid.ts     clases de la grilla de paneles que comparten page.tsx y loading.tsx
   features/
     characters/
       api/            getCharacters.ts, getCharactersByIds.ts
@@ -355,6 +356,8 @@ Detalles de comportamiento:
   - La navegación del debounce usa el estado más reciente de la URL: no deshace un cambio hecho mientras corría el debounce (por ejemplo, una selección).
   - Si `name` cambia en la URL por otra vía (link `Clear filters`, botón atrás), el input toma ese valor. Cuando la URL cambia por la navegación del propio buscador, no se pisa lo que se está escribiendo.
   - Al vencer el debounce, si el texto normalizado es igual al `name` de la URL, no navega: cambiar `name` vuelve a la página 1, y montar el componente o recibir un `name` desde la URL (botón atrás) no deben perder la página.
+- `SelectedCharacterBar`:
+  - El nombre se corta con `…` si no entra, así el botón `Clear selection` queda siempre visible.
 - `ClearSelectionButton`:
   - Al quitar la selección mueve el foco al título del panel: el botón desaparece al cambiar la URL y, si no, el foco caería al `<body>`.
   - Con una navegación pendiente no hace nada (ni navega ni mueve el foco).

@@ -15,7 +15,9 @@ function SelectionText({ selection }: { selection: SelectedCharacter }) {
     case "none":
       return <p className="text-text-muted">No character selected</p>;
     case "found":
-      return <p className="truncate text-text">Selected: {selection.name}</p>;
+      return (
+        <p className="min-w-0 truncate text-text">Selected: {selection.name}</p>
+      );
     case "not-found":
       return <p className="text-text">Character not found</p>;
     case "error":
