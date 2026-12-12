@@ -78,8 +78,8 @@ src/
       schemas/        character.schema.ts
     episodes/
       api/            getEpisodesByIds.ts
-      components/     EpisodeComparisonPanel, EpisodeComparison, EpisodeSection, EpisodeRow
-      lib/            compareEpisodes.ts, extractEpisodeIds.ts
+      components/     EpisodeComparisonPanel, EpisodeComparisonSkeleton, EpisodeComparison, EpisodeSection, EpisodeRow
+      lib/            compareEpisodes.ts, extractEpisodeIds.ts, comparisonMode.ts
       schemas/        episode.schema.ts
   shared/
     components/       Pagination, EmptyState, ErrorState, PortalBackground, Skeleton
@@ -269,6 +269,8 @@ El header vive en `app/layout.tsx`, así se ve también durante `loading.tsx` y 
 - Si falta alguna selección (sin elegir o `Character not found`), renderiza `EpisodeComparison` en modo validación, sin requests.
 - Con las dos selecciones: junta los IDs de episodios de ambos personajes, pide la unión en un solo request, calcula `compareEpisodes` y renderiza las tres secciones.
 - Si `getEpisodesByIds` da `error` o `not-found`, renderiza `EpisodeComparison` en modo error de episodios.
+- Las decisiones viven en `comparisonMode.ts` (funciones puras, testeadas): `resolveComparisonPair`, `groupEpisodeIds`, `episodeIdsToFetch` y `buildComparisonMode`. El panel solo las encadena con `getEpisodesByIds`.
+- En `page.tsx`, su `Suspense` tiene `fallback` `EpisodeComparisonSkeleton` y una `key` derivada solo de `c1` y `c2`: al cambiar de personaje vuelve a mostrar el skeleton; paginar o filtrar no lo remonta. `loading.tsx` muestra el mismo skeleton debajo de las listas.
 
 `EpisodeComparison` decide qué mostrar según el modo que le pasa el panel:
 
@@ -295,28 +297,29 @@ Reintento:
 
 Server o client: solo son client los que tienen interacción (`"use client"`).
 
-| Componente                 | Tipo   | Responsabilidad                                                                 |
-| -------------------------- | ------ | ------------------------------------------------------------------------------- |
-| `CharacterPanel`           | server | Título, barra de selección, filtros y `Suspense` de los resultados (sincrónico) |
-| `CharacterResults`         | server | Lista y paginación, o el estado vacío o de error de la lista                    |
-| `CharacterResultsLoader`   | server | Pide la página con `getCharacters` (async) y renderiza `CharacterResults`       |
-| `CharacterResultsSkeleton` | server | Skeleton de la lista con la misma grilla que `CharacterList`                    |
-| `CharacterList`            | client | Grilla de cards dentro de un contenedor con scroll interno                      |
-| `CharacterCard`            | client | Botón de selección (toggle) con imagen, nombre, status y especie                |
-| `CharacterAvatar`          | client | Imagen 64×64 con placeholder mientras carga y la inicial del nombre si falla    |
-| `SelectedCharacterBar`     | server | Muestra el elegido del slot; el botón para quitarlo es `ClearSelectionButton`   |
-| `ClearSelectionButton`     | client | Botón "Clear selection" que deselecciona el slot con `useUrlState`              |
-| `CharacterSearch`          | client | Input con debounce que actualiza `name`                                         |
-| `StatusFilter`             | client | Control segmentado (`radiogroup`) que actualiza `status`                        |
-| `Pagination`               | server | Links "Previous" / "Next" y "Page X of Y", armados con `buildHref`              |
-| `EpisodeComparisonPanel`   | server | Pide los episodios y calcula la comparación                                     |
-| `EpisodeComparison`        | server | Estado de error, de validación o las tres secciones                             |
-| `EpisodeSection`           | server | Título con contador, subtítulo, lista o vacío                                   |
-| `EpisodeRow`               | server | `S01E01 - Pilot - December 2, 2013`                                             |
-| `EmptyState`               | server | Mensaje + acción opcional (link armado con `buildHref`), con `PortalBackground` |
-| `ErrorState`               | client | Mensaje + botón "Retry"                                                         |
-| `PortalBackground`         | server | Portal verde en CSS con animación sutil; respeta `prefers-reduced-motion`       |
-| `Skeleton`                 | server | Placeholders de carga de cards y filas                                          |
+| Componente                  | Tipo   | Responsabilidad                                                                 |
+| --------------------------- | ------ | ------------------------------------------------------------------------------- |
+| `CharacterPanel`            | server | Título, barra de selección, filtros y `Suspense` de los resultados (sincrónico) |
+| `CharacterResults`          | server | Lista y paginación, o el estado vacío o de error de la lista                    |
+| `CharacterResultsLoader`    | server | Pide la página con `getCharacters` (async) y renderiza `CharacterResults`       |
+| `CharacterResultsSkeleton`  | server | Skeleton de la lista con la misma grilla que `CharacterList`                    |
+| `CharacterList`             | client | Grilla de cards dentro de un contenedor con scroll interno                      |
+| `CharacterCard`             | client | Botón de selección (toggle) con imagen, nombre, status y especie                |
+| `CharacterAvatar`           | client | Imagen 64×64 con placeholder mientras carga y la inicial del nombre si falla    |
+| `SelectedCharacterBar`      | server | Muestra el elegido del slot; el botón para quitarlo es `ClearSelectionButton`   |
+| `ClearSelectionButton`      | client | Botón "Clear selection" que deselecciona el slot con `useUrlState`              |
+| `CharacterSearch`           | client | Input con debounce que actualiza `name`                                         |
+| `StatusFilter`              | client | Control segmentado (`radiogroup`) que actualiza `status`                        |
+| `Pagination`                | server | Links "Previous" / "Next" y "Page X of Y", armados con `buildHref`              |
+| `EpisodeComparisonPanel`    | server | Pide los episodios y calcula la comparación                                     |
+| `EpisodeComparisonSkeleton` | server | Skeleton de la comparación mientras cargan los episodios                        |
+| `EpisodeComparison`         | server | Estado de error, de validación o las tres secciones                             |
+| `EpisodeSection`            | server | Título con contador, subtítulo, lista o vacío                                   |
+| `EpisodeRow`                | server | `S01E01 - Pilot - December 2, 2013`                                             |
+| `EmptyState`                | server | Mensaje + acción opcional (link armado con `buildHref`), con `PortalBackground` |
+| `ErrorState`                | client | Mensaje + botón "Retry"                                                         |
+| `PortalBackground`          | server | Portal verde en CSS con animación sutil; respeta `prefers-reduced-motion`       |
+| `Skeleton`                  | server | Placeholders de carga de cards y filas                                          |
 
 Detalles de comportamiento:
 
@@ -446,6 +449,10 @@ Unitarios:
 - `extractEpisodeIds`: URLs válidas; URL mal formada ignorada; duplicados eliminados.
 - `toArray`: objeto → `[objeto]`; array → mismo array.
 - `toCharacterSummary`: devuelve un objeto nuevo con los 5 campos y sin `episode`.
+- `resolveComparisonPair`: error de personajes con una o dos selecciones → `selection-error`; sin selecciones → validación de los dos; falta uno (sin elegir, ausente del array o `not-found`) → validación de ese slot; los dos encontrados → el par, buscado por `id`.
+- `groupEpisodeIds`: agrupa los IDs de episodios de los dos personajes con `compareEpisodes`.
+- `episodeIdsToFetch`: unión ordenada de los tres grupos.
+- `buildComparisonMode`: episodios `error` o `not-found` → `episodes-error`; `ok` → `ready` con los nombres y los episodios de cada grupo en orden de ID; un episodio ausente de la respuesta se omite.
 - Schemas: un objeto válido parsea; un status desconocido falla; objeto o array → siempre array.
 - `fetchJson`: 200 válido → `ok`; 404 → `not-found`; 500 → `error`; body inválido → `error`; timeout o error de red → `error`.
 - `getCharacters`: arma la URL con los parámetros presentes y omite los ausentes.
