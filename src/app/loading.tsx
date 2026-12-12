@@ -1,4 +1,5 @@
 import { CharacterResultsSkeleton } from "@/features/characters/components/CharacterResultsSkeleton";
+import { EpisodeComparisonSkeleton } from "@/features/episodes/components/EpisodeComparisonSkeleton";
 import { SLOTS } from "@/lib/searchParams";
 
 import { PAGE_CONTAINER_CLASS } from "./pageContainer";
@@ -19,6 +20,9 @@ export default function Loading() {
             <CharacterResultsSkeleton />
           </section>
         ))}
+      </div>
+      <div className="mt-8">
+        <EpisodeComparisonSkeleton />
       </div>
     </main>
   );
