@@ -363,6 +363,7 @@ Detalles de comportamiento:
   - Con una navegación pendiente no hace nada (ni navega ni mueve el foco).
 - `CharacterResultsSkeleton`:
   - Reserva el lugar de la paginación con el mismo layout que `CharacterResults` (clases compartidas), así la lista y lo que está debajo no saltan al terminar la carga.
+  - Las cards placeholder miden lo mismo que `CharacterCard`: reproducen sus tres líneas (nombre, status y especie) con las mismas alturas de línea, así la grilla no se reacomoda al cargar.
 - `Pagination`:
   - `<nav>` con `aria-label`.
   - En la página 1 no se renderiza "Previous"; en la última no se renderiza "Next".
