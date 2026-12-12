@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 
 import type { AppState, Slot } from "@/lib/searchParams";
+import { ACCENT_BORDER_CLASS } from "@/shared/lib/accent";
 
 import type { SelectedCharacter } from "../lib/selectedCharacter";
 
@@ -23,7 +24,11 @@ export function CharacterPanel({
 
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="text-xl font-semibold text-text">Character #{slot}</h2>
+      <h2
+        className={`border-l-4 pl-3 text-xl font-semibold text-text ${ACCENT_BORDER_CLASS[slot]}`}
+      >
+        Character #{slot}
+      </h2>
       <SelectedCharacterBar slot={slot} selection={selection} />
       <Suspense
         key={JSON.stringify([page, name, status])}

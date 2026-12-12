@@ -1,6 +1,7 @@
 import { useId } from "react";
 
 import { EmptyState } from "@/shared/components/EmptyState";
+import { ACCENT_BORDER_CLASS, type Accent } from "@/shared/lib/accent";
 
 import type { Episode } from "../schemas/episode.schema";
 
@@ -11,6 +12,7 @@ type EpisodeSectionProps = {
   subtitle: string;
   episodes: Episode[];
   emptyMessage: string;
+  accent: Accent;
 };
 
 export function EpisodeSection({
@@ -18,6 +20,7 @@ export function EpisodeSection({
   subtitle,
   episodes,
   emptyMessage,
+  accent,
 }: EpisodeSectionProps) {
   const titleId = useId();
 
@@ -26,7 +29,7 @@ export function EpisodeSection({
       <div className="flex flex-col gap-1">
         <h2
           id={titleId}
-          className="rounded-lg bg-header px-4 py-3 text-lg font-semibold text-text"
+          className={`rounded-lg border-l-4 bg-header px-4 py-3 text-lg font-semibold text-text ${ACCENT_BORDER_CLASS[accent]}`}
         >
           {title} ({episodes.length})
         </h2>

@@ -22,18 +22,21 @@ function ReadyComparison({ names, episodes }: ReadyComparisonProps) {
     <div className="grid gap-6 lg:grid-cols-3">
       <EpisodeSection
         title="Character #1 - Only Episodes"
+        accent={1}
         subtitle={`Episodes with ${name1} but not ${name2}`}
         episodes={episodes.onlyA}
         emptyMessage={`${name1} has no episodes without ${name2}.`}
       />
       <EpisodeSection
         title="Characters #1 & #2 - Shared Episodes"
+        accent="shared"
         subtitle={`Episodes with both ${name1} and ${name2}`}
         episodes={episodes.shared}
         emptyMessage={`${name1} and ${name2} don't share any episodes.`}
       />
       <EpisodeSection
         title="Character #2 - Only Episodes"
+        accent={2}
         subtitle={`Episodes with ${name2} but not ${name1}`}
         episodes={episodes.onlyB}
         emptyMessage={`${name2} has no episodes without ${name1}.`}

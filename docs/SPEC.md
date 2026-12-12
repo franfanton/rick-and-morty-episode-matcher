@@ -83,7 +83,7 @@ src/
       schemas/        episode.schema.ts
   shared/
     components/       Pagination, EmptyState, ErrorState, PortalBackground, Skeleton
-    lib/              http.ts, toArray.ts
+    lib/              http.ts, toArray.ts, accent.ts
     testing/          setupFetchMock.ts (helpers de tests; excluidos de la cobertura)
   lib/
     searchParams.ts   schema Zod de la URL, parseo y armado de URLs
@@ -406,20 +406,20 @@ Página (`app/error.tsx`):
 
 Tema oscuro único. Los colores se definen una sola vez como tokens de Tailwind (en `@theme` de `globals.css` si es Tailwind v4; en `tailwind.config` si es v3) y nunca se usan hex sueltos en componentes.
 
-| Token            | Hex       | Uso                                        |
-| ---------------- | --------- | ------------------------------------------ |
-| `background`     | `#0B1020` | Fondo de página                            |
-| `surface`        | `#151B2E` | Cards                                      |
-| `border`         | `#26304A` | Bordes                                     |
-| `header`         | `#043c6e` | Header y títulos de secciones de episodios |
-| `primary`        | `#88e23b` | Selección, foco, botones                   |
-| `accent-rick`    | `#a6cccc` | Acento                                     |
-| `accent-morty`   | `#ebe480` | Acento                                     |
-| `text`           | `#E6F1F5` | Texto principal                            |
-| `text-muted`     | `#9AA7BD` | Texto secundario                           |
-| `status-alive`   | `#4ADE80` | Status Alive                               |
-| `status-dead`    | `#F87171` | Status Dead                                |
-| `status-unknown` | `#9CA3AF` | Status unknown                             |
+| Token            | Hex       | Uso                                                       |
+| ---------------- | --------- | --------------------------------------------------------- |
+| `background`     | `#0B1020` | Fondo de página                                           |
+| `surface`        | `#151B2E` | Cards                                                     |
+| `border`         | `#26304A` | Bordes                                                    |
+| `header`         | `#043c6e` | Header y títulos de secciones de episodios                |
+| `primary`        | `#88e23b` | Selección, foco, botones; acento de episodios compartidos |
+| `accent-rick`    | `#a6cccc` | Acento del personaje #1                                   |
+| `accent-morty`   | `#ebe480` | Acento del personaje #2                                   |
+| `text`           | `#E6F1F5` | Texto principal                                           |
+| `text-muted`     | `#9AA7BD` | Texto secundario                                          |
+| `status-alive`   | `#4ADE80` | Status Alive                                              |
+| `status-dead`    | `#F87171` | Status Dead                                               |
+| `status-unknown` | `#9CA3AF` | Status unknown                                            |
 
 - Contraste mínimo WCAG AA (4.5:1 para texto). Validar en especial el texto sobre `primary`.
 - Foco visible en todos los elementos interactivos (`focus-visible` con `primary`).
@@ -427,6 +427,7 @@ Tema oscuro único. Los colores se definen una sola vez como tokens de Tailwind 
   - Mobile: listas y secciones apiladas; en la barra de filtros, el buscador a ancho completo y el filtro de estado debajo.
   - Desde `md`: las dos listas lado a lado.
   - Desde `lg`: las tres secciones de episodios lado a lado, con altura fija y scroll interno, como las listas de personajes (detalle en §12).
+- Color por personaje: los títulos `Character #1` y `Character #2` de los paneles y las barras de título de las secciones de episodios llevan un borde izquierdo con el acento de su personaje (#1 `accent-rick`, #2 `accent-morty`, compartidos `primary`). El texto no cambia de color. El mapeo vive en `shared/lib/accent.ts`.
 - Header:
   - Fuente display `Luckiest Guy` (`next/font/google`, token `font-display`), solo en el título.
   - Título en `accent-rick` con glow (`text-shadow`) en `primary`; subtítulo en `text`.
