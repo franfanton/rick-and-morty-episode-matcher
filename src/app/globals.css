@@ -16,6 +16,17 @@
   --color-status-unknown: #9ca3af;
 
   --animate-portal: portal-pulse 6s ease-in-out infinite;
+  --animate-twinkle: twinkle 8s ease-in-out infinite;
+
+  @keyframes twinkle {
+    0%,
+    100% {
+      opacity: 0.5;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
 
   @keyframes portal-pulse {
     0%,
@@ -33,6 +44,136 @@
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-display: var(--font-luckiest-guy);
+}
+
+@utility bg-starfield {
+  background-image:
+    radial-gradient(1px 1px at 8% 14%, var(--color-text), transparent),
+    radial-gradient(
+      1px 1px at 27% 62%,
+      --alpha(var(--color-text) / 70%),
+      transparent
+    ),
+    radial-gradient(
+      1px 1px at 41% 23%,
+      --alpha(var(--color-text) / 80%),
+      transparent
+    ),
+    radial-gradient(1px 1px at 58% 78%, var(--color-text), transparent),
+    radial-gradient(
+      1px 1px at 69% 9%,
+      --alpha(var(--color-text) / 60%),
+      transparent
+    ),
+    radial-gradient(
+      1px 1px at 83% 47%,
+      --alpha(var(--color-text) / 80%),
+      transparent
+    ),
+    radial-gradient(
+      1px 1px at 94% 88%,
+      --alpha(var(--color-text) / 70%),
+      transparent
+    ),
+    radial-gradient(
+      1px 1px at 16% 91%,
+      --alpha(var(--color-text) / 60%),
+      transparent
+    );
+  background-size: 170px 130px;
+}
+
+@utility bg-starfield-bright {
+  background-image:
+    radial-gradient(
+      1.5px 1.5px at 12% 32%,
+      var(--color-accent-morty),
+      transparent
+    ),
+    radial-gradient(
+      1.5px 1.5px at 47% 71%,
+      var(--color-accent-rick),
+      transparent
+    ),
+    radial-gradient(2px 2px at 76% 18%, var(--color-text), transparent),
+    radial-gradient(
+      1.5px 1.5px at 89% 64%,
+      var(--color-accent-morty),
+      transparent
+    );
+  background-size: 290px 210px;
+}
+
+/* Capped at 15% so text-muted keeps 4.5:1 even with a star right behind it. */
+@utility bg-starfield-faint {
+  background-image:
+    radial-gradient(
+      1px 1px at 6% 22%,
+      --alpha(var(--color-text) / 15%),
+      transparent
+    ),
+    radial-gradient(
+      1px 1px at 19% 74%,
+      --alpha(var(--color-text) / 10%),
+      transparent
+    ),
+    radial-gradient(
+      1px 1px at 33% 41%,
+      --alpha(var(--color-text) / 15%),
+      transparent
+    ),
+    radial-gradient(
+      1px 1px at 52% 12%,
+      --alpha(var(--color-text) / 10%),
+      transparent
+    ),
+    radial-gradient(
+      1px 1px at 64% 58%,
+      --alpha(var(--color-text) / 15%),
+      transparent
+    ),
+    radial-gradient(
+      1px 1px at 78% 86%,
+      --alpha(var(--color-text) / 10%),
+      transparent
+    ),
+    radial-gradient(
+      1.5px 1.5px at 91% 33%,
+      --alpha(var(--color-text) / 15%),
+      transparent
+    );
+  background-size: 210px 170px;
+}
+
+/* Bright stars only beside the content column (where there is no text), fading out before its edge. */
+@utility mask-outside-content {
+  mask-image: linear-gradient(
+    to right,
+    black calc(50% - var(--container-7xl) / 2 - 6rem),
+    transparent calc(50% - var(--container-7xl) / 2),
+    transparent calc(50% + var(--container-7xl) / 2),
+    black calc(50% + var(--container-7xl) / 2 + 6rem)
+  );
+}
+
+/* Opaque behind the text (stars there would break contrast), feathered at the edges. */
+@utility header-halo {
+  mask-image:
+    linear-gradient(
+      to right,
+      transparent,
+      black 2rem,
+      black calc(100% - 2rem),
+      transparent
+    ),
+    linear-gradient(
+      to bottom,
+      transparent,
+      black 1rem,
+      black calc(100% - 1rem),
+      transparent
+    );
+  mask-composite: intersect;
 }
 
 @layer base {
