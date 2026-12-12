@@ -598,6 +598,8 @@ T5.1 · `EpisodeRow` y `EpisodeSection`.
 
 T5.2 · `EpisodeComparison` + tests.
 
+- `EpisodeSection` y `EpisodeRow` no tienen tests propios: los de `EpisodeComparison` cubren, en cada una de las tres secciones, el contador del título (buscando la sección por rol `region` con el título completo, lo que también valida el `aria-labelledby`) y el mensaje de vacío.
+
 T5.3 · `EpisodeComparisonPanel` integrado en `page.tsx`
 
 - Un solo request para la unión de episodios.
