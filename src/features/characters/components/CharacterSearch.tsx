@@ -28,7 +28,10 @@ export function CharacterSearch({ slot }: CharacterSearchProps) {
   }
 
   const commitQuery = useEffectEvent((value: string) => {
-    setCommittedName(normalizeName(value));
+    const name = normalizeName(value);
+    // A name change goes back to page 1, so an unchanged name must not navigate.
+    if (name === urlName) return;
+    setCommittedName(name);
     update(slot, { type: "name", name: value }, { replace: true });
   });
 

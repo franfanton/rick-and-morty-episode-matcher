@@ -7,6 +7,8 @@ import {
   type Slot,
 } from "@/lib/searchParams";
 
+import { PAGINATION_MIN_HEIGHT_CLASS } from "./paginationLayout";
+
 type PaginationProps = {
   slot: Slot;
   state: AppState;
@@ -28,7 +30,7 @@ export function Pagination({ slot, state, pages }: PaginationProps) {
   return (
     <nav
       aria-label={`Character #${slot} pagination`}
-      className="grid grid-cols-3 items-center gap-3"
+      className={`grid grid-cols-3 items-center gap-3 ${PAGINATION_MIN_HEIGHT_CLASS}`}
     >
       {page > 1 && (
         <Link

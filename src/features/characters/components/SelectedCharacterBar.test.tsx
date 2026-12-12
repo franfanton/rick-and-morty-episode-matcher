@@ -1,8 +1,11 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useTransition, type TransitionStartFunction } from "react";
+import { useId, useTransition, type TransitionStartFunction } from "react";
 
+import type { Slot } from "@/lib/searchParams";
 import { mockNavigation } from "@/shared/testing/mockNavigation";
+
+import type { SelectedCharacter } from "../lib/selectedCharacter";
 
 import { SelectedCharacterBar } from "./SelectedCharacterBar";
 
@@ -15,11 +18,33 @@ jest.mock("react", () => {
   return { ...actual, useTransition: jest.fn(actual.useTransition) };
 });
 
+type PanelProps = {
+  slot: Slot;
+  selection: SelectedCharacter;
+};
+
+function Panel({ slot, selection }: PanelProps) {
+  const titleId = useId();
+
+  return (
+    <section>
+      <h2 id={titleId} tabIndex={-1}>
+        Character #{slot}
+      </h2>
+      <SelectedCharacterBar
+        slot={slot}
+        selection={selection}
+        focusTargetId={titleId}
+      />
+    </section>
+  );
+}
+
 describe("SelectedCharacterBar", () => {
   it("shows the empty state without a clear button", () => {
     mockNavigation();
 
-    render(<SelectedCharacterBar slot={1} selection={{ status: "none" }} />);
+    render(<Panel slot={1} selection={{ status: "none" }} />);
 
     expect(screen.getByText("No character selected")).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
@@ -29,10 +54,7 @@ describe("SelectedCharacterBar", () => {
     mockNavigation("c1=1");
 
     render(
-      <SelectedCharacterBar
-        slot={1}
-        selection={{ status: "found", name: "Rick Sanchez" }}
-      />,
+      <Panel slot={1} selection={{ status: "found", name: "Rick Sanchez" }} />,
     );
 
     expect(screen.getByText("Selected: Rick Sanchez")).toBeInTheDocument();
@@ -46,10 +68,7 @@ describe("SelectedCharacterBar", () => {
     const { push } = mockNavigation("page1=3&c1=1&c2=2");
 
     render(
-      <SelectedCharacterBar
-        slot={1}
-        selection={{ status: "found", name: "Rick Sanchez" }}
-      />,
+      <Panel slot={1} selection={{ status: "found", name: "Rick Sanchez" }} />,
     );
     await user.click(
       screen.getByRole("button", { name: "Clear selection in Character #1" }),
@@ -59,25 +78,38 @@ describe("SelectedCharacterBar", () => {
     expect(push).toHaveBeenCalledWith("/?page1=3&c2=2", { scroll: false });
   });
 
+  it("moves focus to the panel title after clearing", async () => {
+    const user = userEvent.setup();
+    mockNavigation("c1=1");
+
+    render(
+      <Panel slot={1} selection={{ status: "found", name: "Rick Sanchez" }} />,
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Clear selection in Character #1" }),
+    );
+
+    expect(screen.getByRole("heading", { name: "Character #1" })).toHaveFocus();
+  });
+
   it("shows the not found state and lets the selection be cleared", async () => {
     const user = userEvent.setup();
     const { push } = mockNavigation("c1=1&c2=99");
 
-    render(
-      <SelectedCharacterBar slot={2} selection={{ status: "not-found" }} />,
-    );
+    render(<Panel slot={2} selection={{ status: "not-found" }} />);
     await user.click(
       screen.getByRole("button", { name: "Clear selection in Character #2" }),
     );
 
     expect(screen.getByText("Character not found")).toBeInTheDocument();
     expect(push).toHaveBeenCalledWith("/?c1=1", { scroll: false });
+    expect(screen.getByRole("heading", { name: "Character #2" })).toHaveFocus();
   });
 
   it("shows the error state without a clear button", () => {
     mockNavigation("c1=1");
 
-    render(<SelectedCharacterBar slot={1} selection={{ status: "error" }} />);
+    render(<Panel slot={1} selection={{ status: "error" }} />);
 
     expect(
       screen.getByText("Couldn't load the selected character."),
@@ -94,10 +126,7 @@ describe("SelectedCharacterBar", () => {
     jest.mocked(useTransition).mockReturnValueOnce([true, runTransition]);
 
     render(
-      <SelectedCharacterBar
-        slot={1}
-        selection={{ status: "found", name: "Rick Sanchez" }}
-      />,
+      <Panel slot={1} selection={{ status: "found", name: "Rick Sanchez" }} />,
     );
     const clear = screen.getByRole("button", {
       name: "Clear selection in Character #1",
@@ -106,5 +135,6 @@ describe("SelectedCharacterBar", () => {
 
     expect(clear).toHaveAttribute("aria-disabled", "true");
     expect(push).not.toHaveBeenCalled();
+    expect(clear).toHaveFocus();
   });
 });
