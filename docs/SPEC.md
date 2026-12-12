@@ -73,7 +73,7 @@ src/
   features/
     characters/
       api/            getCharacters.ts, getCharactersByIds.ts
-      components/     CharacterPanel, CharacterResults, CharacterResultsLoader, CharacterResultsSkeleton, CharacterList, CharacterCard, SelectedCharacterBar, ClearSelectionButton, CharacterSearch, StatusFilter
+      components/     CharacterPanel, CharacterResults, CharacterResultsLoader, CharacterResultsSkeleton, CharacterList, CharacterCard, CharacterAvatar, SelectedCharacterBar, ClearSelectionButton, CharacterSearch, StatusFilter
       lib/            selectedCharacter.ts, toCharacterSummary.ts
       schemas/        character.schema.ts
     episodes/
@@ -301,6 +301,7 @@ Server o client: solo son client los que tienen interacción (`"use client"`).
 | `CharacterResultsSkeleton` | server | Skeleton de la lista con la misma grilla que `CharacterList`                    |
 | `CharacterList`            | client | Grilla de cards dentro de un contenedor con scroll interno                      |
 | `CharacterCard`            | client | Botón de selección (toggle) con imagen, nombre, status y especie                |
+| `CharacterAvatar`          | client | Imagen 64×64 con placeholder mientras carga y la inicial del nombre si falla    |
 | `SelectedCharacterBar`     | server | Muestra el elegido del slot; el botón para quitarlo es `ClearSelectionButton`   |
 | `ClearSelectionButton`     | client | Botón "Clear selection" que deselecciona el slot con `useUrlState`              |
 | `CharacterSearch`          | client | Input con debounce que actualiza `name`                                         |
@@ -323,6 +324,7 @@ Detalles de comportamiento:
   - El status se muestra con punto de color y con texto (nunca solo color).
   - Imagen con `next/image` y `alt=""` (decorativa: el nombre ya es texto dentro del botón; con `alt` se leería dos veces).
   - Presentacional: recibe `onSelect`; no usa `useUrlState`.
+  - La imagen usa `CharacterAvatar`: placeholder del mismo tamaño mientras carga (`animate-pulse` solo con `motion-safe`) y, si falla, la inicial del nombre sobre `bg-surface`, sin ícono roto. Ningún estado cambia el tamaño de la card.
 - `CharacterList`:
   - Contenedor de altura fija con `overflow-y: auto`; 1 columna hasta `xl` y 2 desde `xl` (entre `md` y `xl` las dos listas van lado a lado y las cards serían demasiado angostas para 2 columnas).
   - Recibe `CharacterSummary[]`, armados con `toCharacterSummary` (objetos nuevos sin `episode`, para no serializar los episodios al cliente).
@@ -445,6 +447,7 @@ Unitarios:
 Componentes:
 
 - `CharacterCard`: muestra nombre, especie y status en texto; `aria-pressed` según selección; el clic llama a la selección; bloqueada → `disabled` y etiqueta `Selected in #X`.
+- `CharacterAvatar`: ante el evento `error` muestra el fallback y no la imagen.
 - `CharacterList`: una card por personaje; la elegida del slot está presionada; la elegida del otro slot está bloqueada; el clic navega con el href esperado; con la navegación pendiente, `aria-busy` y el clic no navega.
 - `SelectedCharacterBar`: estado vacío; muestra el elegido; `Clear selection` deselecciona; estado "not found"; estado de error con `Couldn't load the selected character.` y sin botón.
 - `CharacterSearch`: con timers falsos, escribir varias letras dispara una sola navegación con `replace` y página 1.

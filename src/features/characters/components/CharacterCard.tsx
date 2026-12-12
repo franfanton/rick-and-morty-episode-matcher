@@ -1,11 +1,11 @@
-import Image from "next/image";
-
 import type { Slot } from "@/lib/searchParams";
 
 import type {
   CharacterStatus,
   CharacterSummary,
 } from "../schemas/character.schema";
+
+import { CharacterAvatar } from "./CharacterAvatar";
 
 type CharacterCardProps = {
   character: CharacterSummary;
@@ -34,12 +34,10 @@ export function CharacterCard({
       onClick={() => onSelect(character.id)}
       className="group relative flex h-full w-full items-center gap-3 rounded-lg border border-border bg-surface p-3 text-left transition-colors hover:border-primary/60 disabled:cursor-not-allowed disabled:hover:border-border aria-pressed:border-primary aria-pressed:ring-2 aria-pressed:ring-primary"
     >
-      <Image
+      <CharacterAvatar
+        key={character.image}
         src={character.image}
-        alt=""
-        width={64}
-        height={64}
-        className="size-16 shrink-0 rounded-md group-disabled:opacity-60"
+        name={character.name}
       />
       <span className="flex min-w-0 flex-col gap-1 group-disabled:opacity-60">
         <span className="truncate font-medium text-text">{character.name}</span>
