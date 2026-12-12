@@ -433,6 +433,7 @@ Tema oscuro único. Los colores se definen una sola vez como tokens de Tailwind 
 - Foco visible en todos los elementos interactivos (`focus-visible` con `primary`).
 - Layout responsive:
   - Mobile: listas y secciones apiladas; en la barra de filtros, el buscador a ancho completo y el filtro de estado debajo.
+  - Barra de filtros: apilada hasta `xl` (entre `md` y `xl` los paneles van lado a lado y el buscador quedaría demasiado angosto); desde `xl`, en una fila, con el buscador ocupando el espacio que sobra. `loading.tsx` muestra un placeholder con la misma altura y el mismo layout, así la lista no salta al terminar la carga.
   - Desde `md`: las dos listas lado a lado.
   - Desde `lg`: las tres secciones de episodios lado a lado, con altura fija y scroll interno, como las listas de personajes (detalle en §12).
 - Color por personaje: los títulos `Character #1` y `Character #2` de los paneles y las barras de título de las secciones de episodios llevan un borde izquierdo con el acento de su personaje (#1 `accent-rick`, #2 `accent-morty`, compartidos `primary`). El texto no cambia de color. El mapeo vive en `shared/lib/accent.ts`.
