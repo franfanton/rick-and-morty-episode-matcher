@@ -40,7 +40,9 @@ export function CharacterCard({
         name={character.name}
       />
       <span className="flex min-w-0 flex-col gap-1 group-disabled:opacity-60">
-        <span className="truncate font-medium text-text">{character.name}</span>
+        <span title={character.name} className="truncate font-medium text-text">
+          {character.name}
+        </span>
         <span className="flex items-center gap-2 text-sm text-text">
           <span
             aria-hidden="true"

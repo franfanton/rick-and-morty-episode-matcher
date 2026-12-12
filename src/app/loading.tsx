@@ -9,11 +9,12 @@ import { SLOTS } from "@/lib/searchParams";
 import { ACCENT_BORDER_CLASS } from "@/shared/lib/accent";
 
 import { PAGE_CONTAINER_CLASS } from "./pageContainer";
+import { PANELS_GRID_CLASS } from "./panelsGrid";
 
 export default function Loading() {
   return (
     <main className={`${PAGE_CONTAINER_CLASS} flex-1 py-6`}>
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className={PANELS_GRID_CLASS}>
         {SLOTS.map((slot) => (
           <section key={slot} className="flex flex-col gap-4">
             <h2

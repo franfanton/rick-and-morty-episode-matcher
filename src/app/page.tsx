@@ -8,6 +8,7 @@ import { EpisodeComparisonSkeleton } from "@/features/episodes/components/Episod
 import { parseSearchParams, SLOTS } from "@/lib/searchParams";
 
 import { PAGE_CONTAINER_CLASS } from "./pageContainer";
+import { PANELS_GRID_CLASS } from "./panelsGrid";
 
 export default async function Home({ searchParams }: PageProps<"/">) {
   const state = parseSearchParams(await searchParams);
@@ -18,7 +19,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
   return (
     <main className={`${PAGE_CONTAINER_CLASS} flex-1 py-6`}>
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className={PANELS_GRID_CLASS}>
         {SLOTS.map((slot) => (
           <CharacterPanel
             key={slot}
