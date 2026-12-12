@@ -266,12 +266,14 @@ El header vive en `app/layout.tsx`, así se ve también durante `loading.tsx` y 
 `EpisodeComparisonPanel` (Server Component, async):
 
 - Si `getCharactersByIds` dio `error`, renderiza `EpisodeComparison` en modo error, con una o con dos selecciones. Tiene prioridad sobre el modo validación.
-- Si falta alguna selección, renderiza `EpisodeComparison` en modo validación, sin requests.
+- Si falta alguna selección (sin elegir o `Character not found`), renderiza `EpisodeComparison` en modo validación, sin requests.
 - Con las dos selecciones: junta los IDs de episodios de ambos personajes, pide la unión en un solo request, calcula `compareEpisodes` y renderiza las tres secciones.
+- Si `getEpisodesByIds` da `error` o `not-found`, renderiza `EpisodeComparison` en modo error de episodios.
 
 `EpisodeComparison` decide qué mostrar según el modo que le pasa el panel:
 
 - Modo error: renderiza `ErrorState` con `Couldn't load the selected characters. Try again.` y `Retry`. Vive en este componente para poder testearlo con Jest; el panel es un Server Component async y no se testea (§16).
+- Modo error de episodios: `ErrorState` con `Couldn't load episodes. Try again.` y `Retry`.
 - Modo validación: el mensaje para 0 o 1 selecciones.
 - Con las dos selecciones: las tres secciones con sus contadores.
 
@@ -458,7 +460,7 @@ Componentes:
 - `CharacterSearch`: con timers falsos, escribir varias letras dispara una sola navegación con `replace` y página 1.
 - `StatusFilter`: es un `radiogroup`; elegir `Dead` navega con `status=dead` y página 1; `All` quita el parámetro.
 - `Pagination`: sin "Previous" en la página 1; sin "Next" en la última; hrefs correctos preservando el resto del estado.
-- `EpisodeComparison`: mensaje con 0 selecciones; mensaje con 1; con 2, las tres secciones con contadores correctos; mensajes de vacío por sección; error de los personajes elegidos muestra `Couldn't load the selected characters. Try again.` con `Retry`.
+- `EpisodeComparison`: mensaje con 0 selecciones; mensaje con 1; con 2, las tres secciones con contadores correctos; mensajes de vacío por sección; error de los personajes elegidos muestra `Couldn't load the selected characters. Try again.` con `Retry`; error de episodios muestra `Couldn't load episodes. Try again.` con `Retry`.
 - `ErrorState`: `Retry` llama a `router.refresh`.
 - `resolveSelectedCharacter`: sin selección → `none` (aunque el resultado sea `error`); `error`; `not-found`; `ok` con el `id` → `found` con el nombre; `ok` sin el `id` → `not-found`.
 - `CharacterResults`: lista y paginación; sin resultados con nombre (texto y `Clear filters`); solo con estado (`Clear filters` sin ` for`); sin filtros (sin link); página inexistente con `Go to page 1`; error con `Retry`.
@@ -604,6 +606,7 @@ T5.3 · `EpisodeComparisonPanel` integrado en `page.tsx`
 
 - Un solo request para la unión de episodios.
 - Estado de error con `Retry`.
+- El panel no decide nada por su cuenta: la derivación del `ComparisonMode` (con la prioridad de §11: error de personajes, después validación, después error de episodios y después `ready`) y el armado de `onlyA`/`shared`/`onlyB` a partir de los IDs de `compareEpisodes` van en funciones puras con tests, igual que `resolveSelectedCharacter`.
 - Criterio: con Rick (1) y Morty (2) las columnas "Only" muestran su mensaje de vacío y "Shared" lista todos sus episodios.
 
 ### PR 6 · `feat/filters`
