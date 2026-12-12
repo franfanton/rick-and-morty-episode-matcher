@@ -17,6 +17,23 @@
 
   --animate-portal: portal-pulse 6s ease-in-out infinite;
   --animate-twinkle: twinkle 8s ease-in-out infinite;
+  /* Moves along the streak's own rotation; the delay comes from each star (app/shootingStars.ts). */
+  --animate-shooting-star: shooting-star 1.2s ease-out both;
+
+  @keyframes shooting-star {
+    0% {
+      opacity: 0;
+      transform: translateX(0);
+    }
+    15%,
+    60% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translateX(220px);
+    }
+  }
 
   @keyframes twinkle {
     0%,
@@ -154,6 +171,11 @@
     transparent calc(50% + var(--container-7xl) / 2),
     black calc(50% + var(--container-7xl) / 2 + 6rem)
   );
+}
+
+/* The empty band between the screen edge and the content column; 0 wide when the column fills the screen. */
+@utility side-gutter {
+  width: max(0px, (100% - var(--container-7xl)) / 2);
 }
 
 /* Opaque behind the text (stars there would break contrast), feathered at the edges. */

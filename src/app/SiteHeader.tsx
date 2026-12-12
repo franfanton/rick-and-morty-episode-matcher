@@ -1,4 +1,6 @@
 import { PAGE_CONTAINER_CLASS } from "./pageContainer";
+import { ShootingStar } from "./ShootingStar";
+import { HEADER_SHOOTING_STARS } from "./shootingStars";
 
 const STARS_FADE_CLASS =
   "[mask-image:linear-gradient(to_bottom,black_70%,transparent)]";
@@ -14,6 +16,15 @@ export function SiteHeader() {
         aria-hidden="true"
         className={`absolute inset-0 bg-starfield-bright ${STARS_FADE_CLASS} motion-safe:animate-twinkle`}
       />
+      {/* Ends where the halo starts (py-10 minus its 1rem inset), so the streak never crosses the text. */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-6 overflow-hidden"
+      >
+        {HEADER_SHOOTING_STARS.map((star) => (
+          <ShootingStar key={star.delay} {...star} />
+        ))}
+      </div>
       <div className={PAGE_CONTAINER_CLASS}>
         <div className="relative w-fit">
           <div
