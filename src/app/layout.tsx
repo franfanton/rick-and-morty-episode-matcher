@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Geist, Luckiest_Guy } from "next/font/google";
 
 import "./globals.css";
-import { PAGE_CONTAINER_CLASS } from "./pageContainer";
+import { PageStarfield } from "./PageStarfield";
+import { SiteHeader } from "./SiteHeader";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -28,16 +29,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${luckiestGuy.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <header className="bg-header py-6">
-          <div className={PAGE_CONTAINER_CLASS}>
-            <h1 className="font-display text-3xl tracking-wide text-accent-rick text-shadow-lg text-shadow-primary/60 md:text-5xl">
-              Rick and Morty Episode Matcher
-            </h1>
-            <p className="mt-1 text-text">
-              Compare the episodes of any two characters.
-            </p>
-          </div>
-        </header>
+        <PageStarfield />
+        <SiteHeader />
         {children}
       </body>
     </html>

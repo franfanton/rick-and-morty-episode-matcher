@@ -71,6 +71,8 @@ src/
     error.tsx
     globals.css
     icon.svg          favicon (portal con los colores del tema)
+    SiteHeader.tsx    header con el fondo espacial
+    PageStarfield.tsx capa fija de estrellas de toda la página
     pageContainer.ts  clases del contenedor que comparten el header y el <main>
     panelsGrid.ts     clases de la grilla de paneles que comparten page.tsx y loading.tsx
   features/
@@ -250,7 +252,7 @@ Cómo se interpreta `not-found` según el contexto:
    - Dos `CharacterPanel` (uno por slot).
    - `EpisodeComparisonPanel` dentro de su propio `Suspense`.
 
-El header vive en `app/layout.tsx`, así se ve también durante `loading.tsx` y `error.tsx`.
+El header es `SiteHeader`, renderizado en `app/layout.tsx`, así se ve también durante `loading.tsx` y `error.tsx`.
 
 `CharacterPanel` (Server Component, sincrónico):
 
@@ -441,7 +443,7 @@ Tema oscuro único. Los colores se definen una sola vez como tokens de Tailwind 
 | `background`     | `#0B1020` | Fondo de página                                           |
 | `surface`        | `#151B2E` | Cards                                                     |
 | `border`         | `#26304A` | Bordes                                                    |
-| `header`         | `#043c6e` | Header y títulos de secciones de episodios                |
+| `header`         | `#043c6e` | Brillo del header y títulos de secciones de episodios     |
 | `primary`        | `#88e23b` | Selección, foco, botones; acento de episodios compartidos |
 | `accent-rick`    | `#a6cccc` | Acento del personaje #1                                   |
 | `accent-morty`   | `#ebe480` | Acento del personaje #2                                   |
@@ -463,6 +465,12 @@ Tema oscuro único. Los colores se definen una sola vez como tokens de Tailwind 
   - Fuente display `Luckiest Guy` (`next/font/google`, token `font-display`), solo en el título.
   - Título en `accent-rick` con glow (`text-shadow`) en `primary`; subtítulo en `text`.
   - El header y el `<main>` comparten el contenedor (`PAGE_CONTAINER_CLASS`: `max-w-7xl` y `px-4`), así el título queda alineado con los paneles.
+- Fondo espacial, solo con CSS y sin imágenes:
+  - Toda la página: una capa fija (`position: fixed`, `inset: 0`, detrás del contenido), así el cielo queda quieto al scrollear y no hay corte entre el header y la página. Tiene dos zonas:
+    - Detrás de la columna del contenido (`PAGE_CONTAINER_CLASS`): estrellas tenues y estáticas de `text` al 15% como máximo. Contraste con una estrella justo detrás (píxel más claro `text` al 15% sobre `background`): `text-muted` 5.29:1 y `text` 11.19:1, para los textos que van directo sobre el fondo (títulos de los paneles, subtítulos de las secciones de episodios, `Page X of Y`).
+    - Fuera de la columna (los costados en pantallas anchas, donde no hay texto): las mismas estrellas que el header, estáticas. Una máscara horizontal las muestra solo afuera, con una transición de 6rem que termina en el borde de la columna; el ancho sale de `--container-7xl`, el mismo de `PAGE_CONTAINER_CLASS`. En mobile la columna ocupa todo el ancho y quedan solo las tenues.
+  - Header, sin fondo propio: dos capas de estrellas más brillantes (una estática y otra que titila lento solo con `motion-safe`) que se desvanecen hacia abajo, un halo del color `background` detrás del texto y un brillo de portal (`primary` al 25% en el centro, `header` al 60% alrededor) que termina transparente.
+  - El halo es opaco detrás del título y del subtítulo, con bordes difusos: ninguna estrella queda detrás de una letra. El punto más claro detrás del texto es el centro del brillo (`primary` al 25% sobre `background`): título 6.17:1 y subtítulo 9.28:1.
 
 ## 15. Seguridad
 
