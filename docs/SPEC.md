@@ -78,12 +78,12 @@ src/
       schemas/        character.schema.ts
     episodes/
       api/            getEpisodesByIds.ts
-      components/     EpisodeComparisonPanel, EpisodeComparison, EpisodeSection, EpisodeRow
-      lib/            compareEpisodes.ts, extractEpisodeIds.ts
+      components/     EpisodeComparisonPanel, EpisodeComparisonSkeleton, EpisodeComparison, EpisodeSection, EpisodeRow
+      lib/            compareEpisodes.ts, extractEpisodeIds.ts, comparisonMode.ts
       schemas/        episode.schema.ts
   shared/
     components/       Pagination, EmptyState, ErrorState, PortalBackground, Skeleton
-    lib/              http.ts, toArray.ts
+    lib/              http.ts, toArray.ts, accent.ts
     testing/          setupFetchMock.ts (helpers de tests; excluidos de la cobertura)
   lib/
     searchParams.ts   schema Zod de la URL, parseo y armado de URLs
@@ -266,12 +266,16 @@ El header vive en `app/layout.tsx`, así se ve también durante `loading.tsx` y 
 `EpisodeComparisonPanel` (Server Component, async):
 
 - Si `getCharactersByIds` dio `error`, renderiza `EpisodeComparison` en modo error, con una o con dos selecciones. Tiene prioridad sobre el modo validación.
-- Si falta alguna selección, renderiza `EpisodeComparison` en modo validación, sin requests.
+- Si falta alguna selección (sin elegir o `Character not found`), renderiza `EpisodeComparison` en modo validación, sin requests.
 - Con las dos selecciones: junta los IDs de episodios de ambos personajes, pide la unión en un solo request, calcula `compareEpisodes` y renderiza las tres secciones.
+- Si `getEpisodesByIds` da `error` o `not-found`, renderiza `EpisodeComparison` en modo error de episodios.
+- Las decisiones viven en `comparisonMode.ts` (funciones puras, testeadas): `resolveComparisonPair`, `groupEpisodeIds`, `episodeIdsToFetch` y `buildComparisonMode`. El panel solo las encadena con `getEpisodesByIds`.
+- En `page.tsx`, su `Suspense` tiene `fallback` `EpisodeComparisonSkeleton` y una `key` derivada solo de `c1` y `c2`: al cambiar de personaje vuelve a mostrar el skeleton; paginar o filtrar no lo remonta. `loading.tsx` muestra el mismo skeleton debajo de las listas.
 
 `EpisodeComparison` decide qué mostrar según el modo que le pasa el panel:
 
 - Modo error: renderiza `ErrorState` con `Couldn't load the selected characters. Try again.` y `Retry`. Vive en este componente para poder testearlo con Jest; el panel es un Server Component async y no se testea (§16).
+- Modo error de episodios: `ErrorState` con `Couldn't load episodes. Try again.` y `Retry`.
 - Modo validación: el mensaje para 0 o 1 selecciones.
 - Con las dos selecciones: las tres secciones con sus contadores.
 
@@ -293,28 +297,29 @@ Reintento:
 
 Server o client: solo son client los que tienen interacción (`"use client"`).
 
-| Componente                 | Tipo   | Responsabilidad                                                                 |
-| -------------------------- | ------ | ------------------------------------------------------------------------------- |
-| `CharacterPanel`           | server | Título, barra de selección, filtros y `Suspense` de los resultados (sincrónico) |
-| `CharacterResults`         | server | Lista y paginación, o el estado vacío o de error de la lista                    |
-| `CharacterResultsLoader`   | server | Pide la página con `getCharacters` (async) y renderiza `CharacterResults`       |
-| `CharacterResultsSkeleton` | server | Skeleton de la lista con la misma grilla que `CharacterList`                    |
-| `CharacterList`            | client | Grilla de cards dentro de un contenedor con scroll interno                      |
-| `CharacterCard`            | client | Botón de selección (toggle) con imagen, nombre, status y especie                |
-| `CharacterAvatar`          | client | Imagen 64×64 con placeholder mientras carga y la inicial del nombre si falla    |
-| `SelectedCharacterBar`     | server | Muestra el elegido del slot; el botón para quitarlo es `ClearSelectionButton`   |
-| `ClearSelectionButton`     | client | Botón "Clear selection" que deselecciona el slot con `useUrlState`              |
-| `CharacterSearch`          | client | Input con debounce que actualiza `name`                                         |
-| `StatusFilter`             | client | Control segmentado (`radiogroup`) que actualiza `status`                        |
-| `Pagination`               | server | Links "Previous" / "Next" y "Page X of Y", armados con `buildHref`              |
-| `EpisodeComparisonPanel`   | server | Pide los episodios y calcula la comparación                                     |
-| `EpisodeComparison`        | server | Estado de error, de validación o las tres secciones                             |
-| `EpisodeSection`           | server | Título con contador, subtítulo, lista o vacío                                   |
-| `EpisodeRow`               | server | `S01E01 - Pilot - December 2, 2013`                                             |
-| `EmptyState`               | server | Mensaje + acción opcional (link armado con `buildHref`), con `PortalBackground` |
-| `ErrorState`               | client | Mensaje + botón "Retry"                                                         |
-| `PortalBackground`         | server | Portal verde en CSS con animación sutil; respeta `prefers-reduced-motion`       |
-| `Skeleton`                 | server | Placeholders de carga de cards y filas                                          |
+| Componente                  | Tipo   | Responsabilidad                                                                 |
+| --------------------------- | ------ | ------------------------------------------------------------------------------- |
+| `CharacterPanel`            | server | Título, barra de selección, filtros y `Suspense` de los resultados (sincrónico) |
+| `CharacterResults`          | server | Lista y paginación, o el estado vacío o de error de la lista                    |
+| `CharacterResultsLoader`    | server | Pide la página con `getCharacters` (async) y renderiza `CharacterResults`       |
+| `CharacterResultsSkeleton`  | server | Skeleton de la lista con la misma grilla que `CharacterList`                    |
+| `CharacterList`             | client | Grilla de cards dentro de un contenedor con scroll interno                      |
+| `CharacterCard`             | client | Botón de selección (toggle) con imagen, nombre, status y especie                |
+| `CharacterAvatar`           | client | Imagen 64×64 con placeholder mientras carga y la inicial del nombre si falla    |
+| `SelectedCharacterBar`      | server | Muestra el elegido del slot; el botón para quitarlo es `ClearSelectionButton`   |
+| `ClearSelectionButton`      | client | Botón "Clear selection" que deselecciona el slot con `useUrlState`              |
+| `CharacterSearch`           | client | Input con debounce que actualiza `name`                                         |
+| `StatusFilter`              | client | Control segmentado (`radiogroup`) que actualiza `status`                        |
+| `Pagination`                | server | Links "Previous" / "Next" y "Page X of Y", armados con `buildHref`              |
+| `EpisodeComparisonPanel`    | server | Pide los episodios y calcula la comparación                                     |
+| `EpisodeComparisonSkeleton` | server | Skeleton de la comparación mientras cargan los episodios                        |
+| `EpisodeComparison`         | server | Estado de error, de validación o las tres secciones                             |
+| `EpisodeSection`            | server | Título con contador, subtítulo, lista o vacío                                   |
+| `EpisodeRow`                | server | `S01E01 - Pilot - December 2, 2013`                                             |
+| `EmptyState`                | server | Mensaje + acción opcional (link armado con `buildHref`), con `PortalBackground` |
+| `ErrorState`                | client | Mensaje + botón "Retry"                                                         |
+| `PortalBackground`          | server | Portal verde en CSS con animación sutil; respeta `prefers-reduced-motion`       |
+| `Skeleton`                  | server | Placeholders de carga de cards y filas                                          |
 
 Detalles de comportamiento:
 
@@ -339,7 +344,11 @@ Detalles de comportamiento:
 - `Pagination`:
   - `<nav>` con `aria-label`.
   - En la página 1 no se renderiza "Previous"; en la última no se renderiza "Next".
-- `EpisodeSection`: `<section>` con `aria-labelledby` apuntando a su título, con el id generado por `useId`.
+- `EpisodeSection`:
+  - `<section>` con `aria-labelledby` apuntando a su título, con el id generado por `useId`.
+  - Desde `lg` (secciones lado a lado), la lista y el estado vacío tienen la misma altura fija (`h-96`) en las tres secciones. Por debajo de `lg`, la lista usa `max-h-96` (scroll solo si es larga) y el estado vacío tiene su altura natural.
+  - La lista scrollea por dentro. El contenedor que scrollea (el `<ul role="list">`) lleva `tabIndex={0}` y `aria-labelledby` al título, para poder scrollear con teclado (regla `scrollable-region-focusable` de axe).
+  - El subtítulo reserva siempre dos líneas, así las listas de las tres columnas arrancan a la misma altura aunque un nombre sea largo.
 
 ## 13. Textos de la UI (inglés, literales)
 
@@ -397,27 +406,28 @@ Página (`app/error.tsx`):
 
 Tema oscuro único. Los colores se definen una sola vez como tokens de Tailwind (en `@theme` de `globals.css` si es Tailwind v4; en `tailwind.config` si es v3) y nunca se usan hex sueltos en componentes.
 
-| Token            | Hex       | Uso                                        |
-| ---------------- | --------- | ------------------------------------------ |
-| `background`     | `#0B1020` | Fondo de página                            |
-| `surface`        | `#151B2E` | Cards                                      |
-| `border`         | `#26304A` | Bordes                                     |
-| `header`         | `#043c6e` | Header y títulos de secciones de episodios |
-| `primary`        | `#88e23b` | Selección, foco, botones                   |
-| `accent-rick`    | `#a6cccc` | Acento                                     |
-| `accent-morty`   | `#ebe480` | Acento                                     |
-| `text`           | `#E6F1F5` | Texto principal                            |
-| `text-muted`     | `#9AA7BD` | Texto secundario                           |
-| `status-alive`   | `#4ADE80` | Status Alive                               |
-| `status-dead`    | `#F87171` | Status Dead                                |
-| `status-unknown` | `#9CA3AF` | Status unknown                             |
+| Token            | Hex       | Uso                                                       |
+| ---------------- | --------- | --------------------------------------------------------- |
+| `background`     | `#0B1020` | Fondo de página                                           |
+| `surface`        | `#151B2E` | Cards                                                     |
+| `border`         | `#26304A` | Bordes                                                    |
+| `header`         | `#043c6e` | Header y títulos de secciones de episodios                |
+| `primary`        | `#88e23b` | Selección, foco, botones; acento de episodios compartidos |
+| `accent-rick`    | `#a6cccc` | Acento del personaje #1                                   |
+| `accent-morty`   | `#ebe480` | Acento del personaje #2                                   |
+| `text`           | `#E6F1F5` | Texto principal                                           |
+| `text-muted`     | `#9AA7BD` | Texto secundario                                          |
+| `status-alive`   | `#4ADE80` | Status Alive                                              |
+| `status-dead`    | `#F87171` | Status Dead                                               |
+| `status-unknown` | `#9CA3AF` | Status unknown                                            |
 
 - Contraste mínimo WCAG AA (4.5:1 para texto). Validar en especial el texto sobre `primary`.
 - Foco visible en todos los elementos interactivos (`focus-visible` con `primary`).
 - Layout responsive:
   - Mobile: listas y secciones apiladas; en la barra de filtros, el buscador a ancho completo y el filtro de estado debajo.
   - Desde `md`: las dos listas lado a lado.
-  - Desde `lg`: las tres secciones de episodios lado a lado.
+  - Desde `lg`: las tres secciones de episodios lado a lado, con altura fija y scroll interno, como las listas de personajes (detalle en §12).
+- Color por personaje: los títulos `Character #1` y `Character #2` de los paneles y las barras de título de las secciones de episodios llevan un borde izquierdo con el acento de su personaje (#1 `accent-rick`, #2 `accent-morty`, compartidos `primary`). El texto no cambia de color. El mapeo vive en `shared/lib/accent.ts`.
 - Header:
   - Fuente display `Luckiest Guy` (`next/font/google`, token `font-display`), solo en el título.
   - Título en `accent-rick` con glow (`text-shadow`) en `primary`; subtítulo en `text`.
@@ -444,6 +454,10 @@ Unitarios:
 - `extractEpisodeIds`: URLs válidas; URL mal formada ignorada; duplicados eliminados.
 - `toArray`: objeto → `[objeto]`; array → mismo array.
 - `toCharacterSummary`: devuelve un objeto nuevo con los 5 campos y sin `episode`.
+- `resolveComparisonPair`: error de personajes con una o dos selecciones → `selection-error`; sin selecciones → validación de los dos; falta uno (sin elegir, ausente del array o `not-found`) → validación de ese slot; los dos encontrados → el par, buscado por `id`.
+- `groupEpisodeIds`: agrupa los IDs de episodios de los dos personajes con `compareEpisodes`.
+- `episodeIdsToFetch`: unión ordenada de los tres grupos.
+- `buildComparisonMode`: episodios `error` o `not-found` → `episodes-error`; `ok` → `ready` con los nombres y los episodios de cada grupo en orden de ID; un episodio ausente de la respuesta se omite.
 - Schemas: un objeto válido parsea; un status desconocido falla; objeto o array → siempre array.
 - `fetchJson`: 200 válido → `ok`; 404 → `not-found`; 500 → `error`; body inválido → `error`; timeout o error de red → `error`.
 - `getCharacters`: arma la URL con los parámetros presentes y omite los ausentes.
@@ -458,7 +472,7 @@ Componentes:
 - `CharacterSearch`: con timers falsos, escribir varias letras dispara una sola navegación con `replace` y página 1.
 - `StatusFilter`: es un `radiogroup`; elegir `Dead` navega con `status=dead` y página 1; `All` quita el parámetro.
 - `Pagination`: sin "Previous" en la página 1; sin "Next" en la última; hrefs correctos preservando el resto del estado.
-- `EpisodeComparison`: mensaje con 0 selecciones; mensaje con 1; con 2, las tres secciones con contadores correctos; mensajes de vacío por sección; error de los personajes elegidos muestra `Couldn't load the selected characters. Try again.` con `Retry`.
+- `EpisodeComparison`: mensaje con 0 selecciones; mensaje con 1; con 2, las tres secciones con contadores correctos; mensajes de vacío por sección; error de los personajes elegidos muestra `Couldn't load the selected characters. Try again.` con `Retry`; error de episodios muestra `Couldn't load episodes. Try again.` con `Retry`.
 - `ErrorState`: `Retry` llama a `router.refresh`.
 - `resolveSelectedCharacter`: sin selección → `none` (aunque el resultado sea `error`); `error`; `not-found`; `ok` con el `id` → `found` con el nombre; `ok` sin el `id` → `not-found`.
 - `CharacterResults`: lista y paginación; sin resultados con nombre (texto y `Clear filters`); solo con estado (`Clear filters` sin ` for`); sin filtros (sin link); página inexistente con `Go to page 1`; error con `Retry`.
@@ -598,10 +612,13 @@ T5.1 · `EpisodeRow` y `EpisodeSection`.
 
 T5.2 · `EpisodeComparison` + tests.
 
+- `EpisodeSection` y `EpisodeRow` no tienen tests propios: los de `EpisodeComparison` cubren, en cada una de las tres secciones, el contador del título (buscando la sección por rol `region` con el título completo, lo que también valida el `aria-labelledby`) y el mensaje de vacío.
+
 T5.3 · `EpisodeComparisonPanel` integrado en `page.tsx`
 
 - Un solo request para la unión de episodios.
 - Estado de error con `Retry`.
+- El panel no decide nada por su cuenta: la derivación del `ComparisonMode` (con la prioridad de §11: error de personajes, después validación, después error de episodios y después `ready`) y el armado de `onlyA`/`shared`/`onlyB` a partir de los IDs de `compareEpisodes` van en funciones puras con tests, igual que `resolveSelectedCharacter`.
 - Criterio: con Rick (1) y Morty (2) las columnas "Only" muestran su mensaje de vacío y "Shared" lista todos sus episodios.
 
 ### PR 6 · `feat/filters`

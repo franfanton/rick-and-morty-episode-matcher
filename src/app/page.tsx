@@ -1,6 +1,10 @@
+import { Suspense } from "react";
+
 import { getCharactersByIds } from "@/features/characters/api/getCharactersByIds";
 import { CharacterPanel } from "@/features/characters/components/CharacterPanel";
 import { resolveSelectedCharacter } from "@/features/characters/lib/selectedCharacter";
+import { EpisodeComparisonPanel } from "@/features/episodes/components/EpisodeComparisonPanel";
+import { EpisodeComparisonSkeleton } from "@/features/episodes/components/EpisodeComparisonSkeleton";
 import { parseSearchParams, SLOTS } from "@/lib/searchParams";
 
 import { PAGE_CONTAINER_CLASS } from "./pageContainer";
@@ -26,6 +30,14 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             )}
           />
         ))}
+      </div>
+      <div className="mt-8">
+        <Suspense
+          key={JSON.stringify([state[1].selectedId, state[2].selectedId])}
+          fallback={<EpisodeComparisonSkeleton />}
+        >
+          <EpisodeComparisonPanel state={state} selected={selected} />
+        </Suspense>
       </div>
     </main>
   );

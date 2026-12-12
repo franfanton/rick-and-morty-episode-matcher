@@ -1,5 +1,7 @@
 import { CharacterResultsSkeleton } from "@/features/characters/components/CharacterResultsSkeleton";
+import { EpisodeComparisonSkeleton } from "@/features/episodes/components/EpisodeComparisonSkeleton";
 import { SLOTS } from "@/lib/searchParams";
+import { ACCENT_BORDER_CLASS } from "@/shared/lib/accent";
 
 import { PAGE_CONTAINER_CLASS } from "./pageContainer";
 
@@ -9,7 +11,9 @@ export default function Loading() {
       <div className="grid gap-6 md:grid-cols-2">
         {SLOTS.map((slot) => (
           <section key={slot} className="flex flex-col gap-4">
-            <h2 className="text-xl font-semibold text-text">
+            <h2
+              className={`border-l-4 pl-3 text-xl font-semibold text-text ${ACCENT_BORDER_CLASS[slot]}`}
+            >
               Character #{slot}
             </h2>
             <div
@@ -19,6 +23,9 @@ export default function Loading() {
             <CharacterResultsSkeleton />
           </section>
         ))}
+      </div>
+      <div className="mt-8">
+        <EpisodeComparisonSkeleton />
       </div>
     </main>
   );
