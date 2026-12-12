@@ -227,11 +227,12 @@ Registro de decisiones de arquitectura (ADR) del proyecto. Cada una tiene su con
 
 ## ADR-015 · Tema visual
 
-**Decisión.** Tema oscuro único con la estética de la serie: base "espacio", verde portal como color primario, y celeste y amarillo como acentos (referencia: paleta "rick and morty" de colorswall). Los colores de status van separados de los de marca, para que "Alive" no se confunda con el verde primario. Los estados vacíos usan un portal hecho en CSS. El header toma la estética de la serie con una fuente display de Google Fonts (Luckiest Guy) y un glow en el verde primario, sin el logo oficial, su tipografía ni assets con copyright.
+**Decisión.** Tema oscuro único con la estética de la serie: base "espacio", verde portal como color primario, y celeste y amarillo como acentos (referencia: paleta "rick and morty" de colorswall). Los colores de status van separados de los de marca, para que "Alive" no se confunda con el verde primario. Los estados vacíos usan un portal hecho en CSS. El header toma la estética de la serie con una fuente display de Google Fonts (Luckiest Guy) y un glow en el verde primario, sin el logo oficial, su tipografía ni assets con copyright. Los títulos de sección y el subtítulo del header usan otra fuente display de Google Fonts (Lilita One): se lee bien en títulos largos con contador, como "Characters #1 & #2 - Shared Episodes (39)", y se diferencia del título del header.
 
 **Alternativas descartadas.**
 
 - Usar el logo de la serie: es una marca registrada.
+- Luckiest Guy también en los títulos de sección: no suma descarga (Lilita One agrega ~10 KB), pero todas sus letras son mayúsculas y se ve más grande al mismo tamaño. Además, con `tracking-wide` el título de los episodios compartidos pasa a dos líneas a 1280px, y sin tracking entra con solo 6px de margen.
 - Toggle claro/oscuro: queda en el roadmap.
 
 ## ADR-016 · Idioma

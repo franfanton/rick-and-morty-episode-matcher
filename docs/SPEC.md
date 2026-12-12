@@ -463,8 +463,15 @@ Tema oscuro único. Los colores se definen una sola vez como tokens de Tailwind 
   - Desde `md`: las dos listas lado a lado.
   - Desde `lg`: las tres secciones de episodios lado a lado, con altura fija y scroll interno, como las listas de personajes (detalle en §12).
 - Color por personaje: los títulos `Character #1` y `Character #2` de los paneles y las barras de título de las secciones de episodios llevan un borde izquierdo con el acento de su personaje (#1 `accent-rick`, #2 `accent-morty`, compartidos `primary`). El texto no cambia de color. El mapeo vive en `shared/lib/accent.ts`.
+- Títulos de sección: `Character #1`, `Character #2` y los títulos de las tres secciones de episodios.
+  - Fuente `Lilita One` (`next/font/google`, token `font-heading`) con `tracking-wide`, al mismo tamaño que el resto del texto de la sección: `text-xl` en los paneles y `text-lg` en las secciones de episodios.
+  - Viene en un solo peso (400): sin `font-semibold`, que haría que el navegador genere un bold falso.
+  - Los subtítulos (`Episodes with…`) y el resto del texto siguen en la fuente base.
+  - A 1280px el título más largo (`Characters #1 & #2 - Shared Episodes`, con el contador más ancho entre 0 y 51) entra en una línea: ~354px de 364px disponibles. En mobile puede pasar a dos líneas, igual que con la fuente base.
+  - El color no cambia (`text`), así que el contraste es el mismo.
 - Header:
   - Fuente display `Luckiest Guy` (`next/font/google`, token `font-display`), solo en el título.
+  - Subtítulo en `Lilita One` (token `font-heading`, con `tracking-wide`), como los títulos de sección, al mismo tamaño que antes.
   - Título en `accent-rick` con glow (`text-shadow`) en `primary`; subtítulo en `text`.
   - El header y el `<main>` comparten el contenedor (`PAGE_CONTAINER_CLASS`: `max-w-7xl` y `px-4`), así el título queda alineado con los paneles.
 - Fondo espacial, solo con CSS y sin imágenes:

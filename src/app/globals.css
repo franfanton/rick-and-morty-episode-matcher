@@ -61,6 +61,7 @@
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-display: var(--font-luckiest-guy);
+  --font-heading: var(--font-lilita-one);
 }
 
 @utility bg-starfield {

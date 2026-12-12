@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Luckiest_Guy } from "next/font/google";
+import { Geist, Lilita_One, Luckiest_Guy } from "next/font/google";
 
 import "./globals.css";
 import { PageStarfield } from "./PageStarfield";
@@ -16,6 +16,12 @@ const luckiestGuy = Luckiest_Guy({
   subsets: ["latin"],
 });
 
+const lilitaOne = Lilita_One({
+  weight: "400",
+  variable: "--font-lilita-one",
+  subsets: ["latin"],
+});
+
 export const metadata: Metadata = {
   title: "Rick and Morty Episode Matcher",
   description:
@@ -26,7 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${luckiestGuy.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${luckiestGuy.variable} ${lilitaOne.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <PageStarfield />
