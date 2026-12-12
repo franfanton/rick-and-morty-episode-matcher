@@ -336,11 +336,19 @@ Detalles de comportamiento:
   - Usa `useUrlState` y pasa a cada card `isSelected`, `blockedBySlot` y `onSelect`.
   - Mientras `isPending`, ignora los clics y el contenedor lleva `aria-busy`.
   - `<ul role="list">`: con `list-style: none` Safari/VoiceOver deja de anunciarlo como lista.
-- `StatusFilter`: `role="radiogroup"` con 4 opciones (`role="radio"`, `aria-checked`) y navegación con flechas; "All" quita el parámetro.
+- `StatusFilter`:
+  - `role="radiogroup"` con `aria-label` y 4 `<button type="button" role="radio">` con `aria-checked`. La opción marcada sale de la URL; sin `status`, es "All".
+  - Tabindex roving: solo la opción marcada está en el orden de Tab.
+  - Izquierda/Arriba y Derecha/Abajo mueven el foco a la opción anterior/siguiente (circular) y la eligen.
+  - Navega con `push`; "All" quita el parámetro.
+  - No se bloquea mientras hay una navegación pendiente: gana la última elección.
 - `CharacterSearch`:
   - `<label>` visualmente oculto conectado al input con un `id` de `useId`.
   - Inicializa con el `name` de la URL.
+  - `maxLength` igual a `MAX_SEARCH_LENGTH`.
   - Debounce de `SEARCH_DEBOUNCE_MS` y navegación con `replace`.
+  - La navegación del debounce usa el estado más reciente de la URL: no deshace un cambio hecho mientras corría el debounce (por ejemplo, una selección).
+  - Si `name` cambia en la URL por otra vía (link `Clear filters`, botón atrás), el input toma ese valor. Cuando la URL cambia por la navegación del propio buscador, no se pisa lo que se está escribiendo.
 - `Pagination`:
   - `<nav>` con `aria-label`.
   - En la página 1 no se renderiza "Previous"; en la última no se renderiza "Next".
@@ -367,10 +375,15 @@ Listas:
 - Personaje elegido inexistente: `Character not found` + botón `Clear selection`
 - Error al cargar el personaje elegido: `Couldn't load the selected character.` (sin botón; el `Retry` está en la comparación)
 - Etiqueta en card bloqueada: `Selected in #{otherSlot}`
-- Buscador: placeholder `Search by name`; label oculto `Search characters in Character #{slot}`
+- Buscador: placeholder `Search by name`; label oculto `Search by name in Character #{slot}` (contiene el texto visible, WCAG 2.5.3)
 - Filtro de estado: opciones `All`, `Alive`, `Dead`, `Unknown`; aria-label del grupo `Filter Character #{slot} by status`
 - Paginación: `Previous`, `Next`, `Page {page} of {pages}`; aria-label `Character #{slot} pagination`
-- Sin resultados: `No characters found` + (si hay búsqueda) ` for "{name}"` + (si hay búsqueda o filtro de estado) link `Clear filters`
+- Sin resultados (sin punto final; `{Status}` es el texto visible del filtro de estado: `Alive`, `Dead` o `Unknown`):
+  - Con búsqueda y estado: `No characters found for "{name}" with status {Status}`
+  - Solo con estado: `No characters found with status {Status}`
+  - Solo con búsqueda: `No characters found for "{name}"`
+  - Sin filtros: `No characters found`
+  - Si hay búsqueda o filtro de estado, link `Clear filters`
 - Página inexistente: `This page doesn't exist` + link `Go to page 1`
 - Error: `Couldn't load characters. Try again.` + botón `Retry`
 
@@ -425,6 +438,7 @@ Tema oscuro único. Los colores se definen una sola vez como tokens de Tailwind 
 - Foco visible en todos los elementos interactivos (`focus-visible` con `primary`).
 - Layout responsive:
   - Mobile: listas y secciones apiladas; en la barra de filtros, el buscador a ancho completo y el filtro de estado debajo.
+  - Barra de filtros: apilada hasta `xl` (entre `md` y `xl` los paneles van lado a lado y el buscador quedaría demasiado angosto); desde `xl`, en una fila, con el buscador ocupando el espacio que sobra. `loading.tsx` muestra un placeholder con la misma altura y el mismo layout, así la lista no salta al terminar la carga.
   - Desde `md`: las dos listas lado a lado.
   - Desde `lg`: las tres secciones de episodios lado a lado, con altura fija y scroll interno, como las listas de personajes (detalle en §12).
 - Color por personaje: los títulos `Character #1` y `Character #2` de los paneles y las barras de título de las secciones de episodios llevan un borde izquierdo con el acento de su personaje (#1 `accent-rick`, #2 `accent-morty`, compartidos `primary`). El texto no cambia de color. El mapeo vive en `shared/lib/accent.ts`.
@@ -469,13 +483,13 @@ Componentes:
 - `CharacterAvatar`: ante el evento `error` muestra el fallback y no la imagen.
 - `CharacterList`: una card por personaje; la elegida del slot está presionada; la elegida del otro slot está bloqueada; el clic navega con el href esperado; con la navegación pendiente, `aria-busy` y el clic no navega.
 - `SelectedCharacterBar`: estado vacío; muestra el elegido; `Clear selection` deselecciona; estado "not found"; estado de error con `Couldn't load the selected character.` y sin botón.
-- `CharacterSearch`: con timers falsos, escribir varias letras dispara una sola navegación con `replace` y página 1.
-- `StatusFilter`: es un `radiogroup`; elegir `Dead` navega con `status=dead` y página 1; `All` quita el parámetro.
+- `CharacterSearch`: label y placeholder; arranca con el `name` de la URL; con timers falsos, escribir varias letras dispara una sola navegación con `replace` y página 1, preservando el resto del estado; slot 2 usa `name2`; un `&` no inyecta parámetros; borrar el texto quita el parámetro; un cambio de la URL durante el debounce se preserva; un `name` externo reemplaza el texto; la navegación propia no pisa lo que se sigue escribiendo; desmontar cancela el debounce.
+- `StatusFilter`: es un `radiogroup` con las 4 opciones en orden y la de la URL marcada (`All` sin `status`); elegir `Dead` navega con `push`, `status=dead` y página 1, preservando el resto del estado; `All` quita el parámetro; slot 2 usa `status2`; solo la opción marcada es tabulable; las flechas mueven el foco y eligen, con vuelta circular; con una navegación pendiente, elegir igual navega.
 - `Pagination`: sin "Previous" en la página 1; sin "Next" en la última; hrefs correctos preservando el resto del estado.
 - `EpisodeComparison`: mensaje con 0 selecciones; mensaje con 1; con 2, las tres secciones con contadores correctos; mensajes de vacío por sección; error de los personajes elegidos muestra `Couldn't load the selected characters. Try again.` con `Retry`; error de episodios muestra `Couldn't load episodes. Try again.` con `Retry`.
 - `ErrorState`: `Retry` llama a `router.refresh`.
 - `resolveSelectedCharacter`: sin selección → `none` (aunque el resultado sea `error`); `error`; `not-found`; `ok` con el `id` → `found` con el nombre; `ok` sin el `id` → `not-found`.
-- `CharacterResults`: lista y paginación; sin resultados con nombre (texto y `Clear filters`); solo con estado (`Clear filters` sin ` for`); sin filtros (sin link); página inexistente con `Go to page 1`; error con `Retry`.
+- `CharacterResults`: lista y paginación; sin resultados con nombre y estado (texto y `Clear filters`); solo con nombre; solo con estado (`with status`, sin ` for`); sin filtros (sin link); página inexistente con `Go to page 1`; error con `Retry`.
 - `app/error.tsx`: muestra el mensaje y `Retry` llama a `retry`.
 
 No se testean con Jest los Server Components async (`page.tsx` y paneles); su lógica vive en funciones y componentes testeados. Los tests E2E quedan fuera de alcance (sección 2).

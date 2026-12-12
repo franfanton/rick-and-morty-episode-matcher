@@ -20,6 +20,7 @@ export function EmptyState({ message, action }: EmptyStateProps) {
       {action && (
         <Link
           href={action.href}
+          scroll={false}
           className="relative font-medium text-primary underline underline-offset-4"
         >
           {action.label}

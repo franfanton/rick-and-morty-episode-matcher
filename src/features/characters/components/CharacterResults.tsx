@@ -9,6 +9,7 @@ import { ErrorState } from "@/shared/components/ErrorState";
 import { Pagination } from "@/shared/components/Pagination";
 import type { ApiResult } from "@/shared/lib/http";
 
+import { STATUS_FILTER_LABELS } from "../lib/statusFilterLabels";
 import { toCharacterSummary } from "../lib/toCharacterSummary";
 import type { CharacterPage } from "../schemas/character.schema";
 
@@ -27,8 +28,10 @@ type NoResultsProps = {
 
 function NoResults({ slot, state }: NoResultsProps) {
   const { name, status } = state[slot];
-  const message =
-    name === null ? "No characters found" : `No characters found for "${name}"`;
+  const nameText = name === null ? "" : ` for "${name}"`;
+  const statusText =
+    status === null ? "" : ` with status ${STATUS_FILTER_LABELS[status]}`;
+  const message = `No characters found${nameText}${statusText}`;
   const hasFilters = name !== null || status !== null;
 
   return (
