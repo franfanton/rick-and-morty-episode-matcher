@@ -1,6 +1,6 @@
 # SPEC · Rick and Morty Episode Matcher
 
-Especificación funcional y técnica del challenge Frontend Engineer (Next.js).
+Especificación funcional y técnica de la app (Next.js).
 Es la fuente de verdad para implementar: si algo no está acá, se consulta antes de inventarlo.
 
 - API: https://rickandmortyapi.com (REST)
@@ -38,12 +38,12 @@ Incluido:
 
 Fuera de alcance (roadmap del README):
 
-- Comparar N personajes (el "+" del wireframe).
+- Comparar N personajes.
 - Filtro por especie.
 - Toggle de tema claro/oscuro.
 - Headers de seguridad (CSP).
 - Prefetch de la página siguiente.
-- Tests E2E con Playwright. Cubrirían la integración de los Server Components async, que Jest no puede testear. Se estiman entre 1 y 2 horas (setup, tests y CI), lo que excede el tamaño del challenge. Alcance propuesto: el flujo principal (elegir dos personajes y verificar las tres secciones con sus contadores) y la validación con bloqueo cruzado, contra la API real (los fetch son del server y Playwright no puede mockearlos) usando datos estables como Rick (1) y Morty (2), en un job de CI separado.
+- Tests E2E con Playwright. Cubrirían la integración de los Server Components async, que Jest no puede testear. Se estiman entre 1 y 2 horas (setup, tests y CI), lo que excede el alcance del proyecto. Alcance propuesto: el flujo principal (elegir dos personajes y verificar las tres secciones con sus contadores) y la validación con bloqueo cruzado, contra la API real (los fetch son del server y Playwright no puede mockearlos) usando datos estables como Rick (1) y Morty (2), en un job de CI separado.
 
 ## 3. Stack
 
@@ -696,13 +696,13 @@ T7.1 · Pasada de accesibilidad y responsive
 - Foco al título del panel después de `Clear selection` (§12).
 - Placeholder de la paginación en `CharacterResultsSkeleton` (§12). Criterio: el `top` del panel 2 (mobile) y de la comparación (`md` y `xl`) es el mismo durante la carga y después.
 
-T7.2 · README en castellano, con esta estructura:
+T7.2 · README en inglés, con esta estructura:
 
 1. Título, una línea con qué hace, link al deploy y badge del CI.
 2. Captura o GIF (desktop y mobile).
 3. Cómo correrlo: requisitos y comandos (`npm install`, `npm run dev`, `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`).
-4. Funcionalidades: checklist de la consigna punto por punto, más los extras.
-5. Interpretación de la consigna: A − B, A ∩ B, B − A, y la decisión sobre el "+".
+4. Funcionalidades: checklist de las principales, más los extras.
+5. Cómo funciona la comparación: A − B, A ∩ B, B − A, y por qué se limita a dos personajes.
 6. Decisiones técnicas: tabla corta (decisión · por qué · alternativa descartada), con link a `docs/DECISIONS.md`.
 7. Estructura del proyecto: árbol resumido.
 8. Testing: qué se testea, por qué y cómo ver la cobertura.

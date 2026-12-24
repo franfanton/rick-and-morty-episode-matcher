@@ -18,7 +18,7 @@ Antes de cada tarea, leé la sección del SPEC que corresponde. Si algo no está
 - El proyecto usa Next.js 16.5.1. Antes de escribir código que use APIs de Next (caché de `fetch`, `searchParams`, `error.tsx`, `next/image`, configuración), leé la guía correspondiente en `node_modules/next/dist/docs/`, como indica `AGENTS.md`.
 - Si esa documentación contradice algo del SPEC, no lo resuelvas por tu cuenta: avisá qué difiere y se actualiza el SPEC antes de implementar.
 - Cache Components está desactivado. No lo actives ni uses `"use cache"`.
-- No actualices Next ni otras dependencias durante el challenge, aunque aparezcan avisos de upgrade.
+- No actualices Next ni otras dependencias, aunque aparezcan avisos de upgrade.
 
 ## Forma de trabajo
 
