@@ -1,42 +1,42 @@
 # CLAUDE.md
 
-Guía para trabajar en este repo con Claude Code.
+Guide for working on this repo with Claude Code.
 
 @AGENTS.md
 
-## Contexto
+## Context
 
-App en Next.js que compara los episodios de dos personajes de Rick and Morty.
+A Next.js app that compares the episodes of two Rick and Morty characters.
 
-- Spec completo y lista de tareas: `docs/SPEC.md` (fuente de verdad).
-- Decisiones técnicas y su porqué: `docs/DECISIONS.md`.
+- Full spec and task list: `docs/SPEC.md` (source of truth).
+- Technical decisions and their rationale: `docs/DECISIONS.md`.
 
-Antes de cada tarea, leé la sección del SPEC que corresponde. Si algo no está definido ahí, preguntá antes de decidir.
+Before each task, read the relevant SPEC section. If something isn't defined there, ask before deciding.
 
-## Versión de Next
+## Next version
 
-- El proyecto usa Next.js 16.5.1. Antes de escribir código que use APIs de Next (caché de `fetch`, `searchParams`, `error.tsx`, `next/image`, configuración), leé la guía correspondiente en `node_modules/next/dist/docs/`, como indica `AGENTS.md`.
-- Si esa documentación contradice algo del SPEC, no lo resuelvas por tu cuenta: avisá qué difiere y se actualiza el SPEC antes de implementar.
-- Cache Components está desactivado. No lo actives ni uses `"use cache"`.
-- No actualices Next ni otras dependencias durante el challenge, aunque aparezcan avisos de upgrade.
+- The project uses Next.js 16.5.1. Before writing code that uses Next APIs (`fetch` caching, `searchParams`, `error.tsx`, `next/image`, configuration), read the relevant guide in `node_modules/next/dist/docs/`, as `AGENTS.md` says.
+- If that documentation contradicts something in the SPEC, don't resolve it on your own: report what differs, and the SPEC gets updated before implementing.
+- Cache Components is disabled. Don't enable it or use `"use cache"`.
+- Don't upgrade Next or other dependencies, even if upgrade notices show up.
 
-## Forma de trabajo
+## How we work
 
-- Se trabaja una tarea del SPEC por vez (ej. "T2.5"). No avances a la siguiente sin que te lo pidan.
-- Arrancá cada tarea con un plan corto: archivos a crear o modificar, y tests.
-- No hagas commits, push ni merges. Al terminar la tarea, proponé el mensaje de commit (Conventional Commits) y Fran revisa y commitea.
-- En las tareas TDD, la tarea de tests termina con los tests en rojo. En la de implementación no se modifican esos tests; si un test parece incorrecto, avisá en vez de cambiarlo.
-- Al terminar, corré `npm run lint`, `npm run typecheck` y `npm test`, y reportá el resultado.
+- One SPEC task at a time (e.g. "T2.5"). Don't move on to the next one unless asked.
+- Start each task with a short plan: files to create or modify, and tests.
+- No commits, pushes or merges. When the task is done, propose the commit message (Conventional Commits); Fran reviews and commits.
+- In TDD tasks, the tests task ends with the tests failing. The implementation task doesn't modify those tests; if a test looks wrong, say so instead of changing it.
+- When done, run `npm run lint`, `npm run typecheck` and `npm test`, and report the result.
 
-## Comandos
+## Commands
 
 ```bash
-npm run dev            # servidor de desarrollo
-npm run build          # build de producción
+npm run dev            # development server
+npm run build          # production build
 npm run lint           # ESLint
 npm run typecheck      # next typegen && tsc --noEmit
 npm run format         # Prettier
-npm run format:check   # Prettier (solo verifica)
+npm run format:check   # Prettier (check only)
 npm test               # Jest
 npm run test:watch
 npm run test:coverage
@@ -44,57 +44,57 @@ npm run test:coverage
 
 ## Stack
 
-Next.js (App Router) · React · TypeScript strict · Tailwind CSS · Zod · Jest + React Testing Library · npm.
+Next.js (App Router) · React · strict TypeScript · Tailwind CSS · Zod · Jest + React Testing Library · npm.
 
-No agregues dependencias sin preguntar.
+Don't add dependencies without asking.
 
-## Estructura
+## Structure
 
 ```
 src/
-  app/          rutas: layout, page, loading, error
-  features/     un dominio por carpeta (characters, episodes) con api/, components/, schemas/, lib/
-  shared/       componentes y utilidades usados por dos features o más
-  lib/          estado de la URL (searchParams.ts, useUrlState.ts)
-  config/       constantes
+  app/          routes: layout, page, loading, error
+  features/     one domain per folder (characters, episodes) with api/, components/, schemas/, lib/
+  shared/       components and utilities used by two or more features
+  lib/          URL state (searchParams.ts, useUrlState.ts)
+  config/       constants
 ```
 
-- Tests al lado del archivo que prueban: `compareEpisodes.test.ts`.
-- Componentes en PascalCase. Funciones, hooks y utilidades en camelCase.
+- Tests next to the file they test: `compareEpisodes.test.ts`.
+- Components in PascalCase. Functions, hooks and utilities in camelCase.
 
-## Reglas de código
+## Code rules
 
-- Código legible: nombres que se explican solos, funciones chicas, una responsabilidad por componente.
-- Prohibido `any`. Los tipos de datos externos se infieren de los schemas de Zod (`z.infer`).
-- Sin código muerto ni `console.log` olvidados. `console.error` solo en la capa HTTP.
-- Comentarios: solo para un "por qué" que no se entiende leyendo el código, en una sola línea. Nunca comentarios que repitan lo que hace el código.
-- `"use client"` solo en componentes con interacción. Todo lo demás es Server Component.
-- Estado de la app: vive en la URL. Se lee con `parseSearchParams` y se cambia con `applyChange` / `useUrlState` / `buildHref`. Nada de `useState` para estado que deba estar en la URL.
-- Requests: solo a través de `fetchJson` y las funciones de `features/*/api`. Nunca `fetch` directo en componentes.
-- Errores recuperables: llegan como `ApiResult` y se renderizan con `ErrorState`. No lanzar excepciones para errores esperados.
-- Colores: solo tokens del tema (SPEC, sección 14). Nunca hex sueltos en componentes.
-- Textos de la UI: en inglés y literales del SPEC (sección 13). No inventar ni cambiar textos.
+- Readable code: self-explanatory names, small functions, one responsibility per component.
+- No `any`. Types for external data are inferred from the Zod schemas (`z.infer`).
+- No dead code or leftover `console.log`. `console.error` only in the HTTP layer.
+- Comments: only for a "why" that isn't clear from reading the code, on a single line. Never comments that restate what the code does.
+- `"use client"` only in interactive components. Everything else is a Server Component.
+- App state lives in the URL. It is read with `parseSearchParams` and changed with `applyChange` / `useUrlState` / `buildHref`. No `useState` for state that belongs in the URL.
+- Requests: only through `fetchJson` and the `features/*/api` functions. Never a direct `fetch` in components.
+- Recoverable errors arrive as `ApiResult` and are rendered with `ErrorState`. Don't throw for expected errors.
+- Colors: only theme tokens (SPEC, section 14). Never loose hex values in components.
+- UI copy: in English and verbatim from the SPEC (section 13). Don't invent or change copy.
 
-## Seguridad
+## Security
 
-- Nunca `dangerouslySetInnerHTML`.
-- Valores de la URL siempre validados con `parseSearchParams` antes de usarlos.
-- Query params de la API armados con `URLSearchParams`. La URL base es la constante `API_BASE_URL`.
+- Never `dangerouslySetInnerHTML`.
+- URL values are always validated with `parseSearchParams` before use.
+- API query params built with `URLSearchParams`. The base URL is the `API_BASE_URL` constant.
 
-## Accesibilidad
+## Accessibility
 
-- Elementos interactivos con HTML semántico: `<button>` para acciones, `<a>`/`Link` para navegación.
-- Cards seleccionables: `<button>` con `aria-pressed`.
-- Filtro de estado: `radiogroup`.
-- Foco visible en todo lo interactivo.
-- El status siempre con texto, no solo con color.
-- Atributos `id` solo cuando el HTML los necesita (`htmlFor`, `aria-labelledby`) y siempre generados con `useId`, nunca escritos a mano.
-- Imágenes con `next/image` y `alt` descriptivo; `alt=""` si es decorativa (el mismo texto ya está al lado, como en `CharacterCard`).
+- Interactive elements with semantic HTML: `<button>` for actions, `<a>`/`Link` for navigation.
+- Selectable cards: `<button>` with `aria-pressed`.
+- Status filter: `radiogroup`.
+- Visible focus on everything interactive.
+- Status always shown with text, not just color.
+- `id` attributes only when the HTML needs them (`htmlFor`, `aria-labelledby`) and always generated with `useId`, never hand-written.
+- Images with `next/image` and a descriptive `alt`; `alt=""` if decorative (the same text is already next to it, as in `CharacterCard`).
 
 ## Tests
 
-- Tests de comportamiento, sin snapshots.
-- Queries en este orden: `getByRole` → `getByLabelText` → `getByText`. `data-testid` solo como último recurso.
-- Interacciones con `@testing-library/user-event`.
-- Mocks con `jest.fn()` para `fetch` y `next/navigation`.
-- Toda función de lógica lleva su test.
+- Behavior tests, no snapshots.
+- Queries in this order: `getByRole` → `getByLabelText` → `getByText`. `data-testid` only as a last resort.
+- Interactions with `@testing-library/user-event`.
+- Mocks with `jest.fn()` for `fetch` and `next/navigation`.
+- Every logic function has its test.

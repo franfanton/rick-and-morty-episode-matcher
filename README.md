@@ -1,159 +1,155 @@
 # Rick and Morty Episode Matcher
 
-Elegí un personaje de Rick and Morty en cada lista y compará sus episodios: los que tiene solo cada uno y los que comparten.
+Pick a Rick and Morty character from each list and compare their episodes: the ones only each of them appears in, and the ones they share.
 
-**Deploy:** https://rick-and-morty-episode-matcher.vercel.app
+**Live demo:** https://rick-and-morty-episode-matcher.vercel.app
 
 [![CI](https://github.com/franfanton/rick-and-morty-episode-matcher/actions/workflows/ci.yml/badge.svg)](https://github.com/franfanton/rick-and-morty-episode-matcher/actions/workflows/ci.yml)
 
-## Capturas
+## Screenshots
 
-Desktop (1280px), con Morty Smith y Summer Smith elegidos:
+Desktop (1280px), with Morty Smith and Summer Smith selected:
 
-![Las dos listas de personajes lado a lado, con Morty Smith elegido en la primera y Summer Smith en la segunda, y debajo las tres columnas de episodios: 9 solo de Morty, 42 compartidos y 0 solo de Summer](docs/images/desktop.png)
+![The two character lists side by side, with Morty Smith selected in the first one and Summer Smith in the second, and below them the three episode columns: 9 only with Morty, 42 shared and 0 only with Summer](docs/images/desktop.png)
 
 Mobile (375px):
 
-<img src="docs/images/mobile.png" width="375" alt="Vista mobile: el header y la lista Character #1 con Morty Smith elegido, el buscador y el filtro de estado arriba de las cards">
+<img src="docs/images/mobile.png" width="375" alt="Mobile view: the header and the Character #1 list with Morty Smith selected, with the search box and the status filter above the cards">
 
-## Cómo correrlo
+## Getting started
 
-Requisitos: Node 26 (versión fijada en `.nvmrc`) y npm.
+Requirements: Node 26 (version pinned in `.nvmrc`) and npm.
 
 ```bash
-npm ci              # instala exactamente lo de package-lock.json, igual que el CI
+npm ci              # installs exactly what package-lock.json lists, same as CI
 npm run dev         # http://localhost:3000
-npm test            # tests con Jest
+npm test            # Jest tests
 npm run lint        # ESLint
 npm run typecheck   # next typegen + tsc --noEmit
-npm run build       # build de producción
+npm run build       # production build
 ```
 
-No hace falta configurar variables de entorno: la app solo usa la API pública de [rickandmortyapi.com](https://rickandmortyapi.com).
+No environment variables needed: the app only uses the public [rickandmortyapi.com](https://rickandmortyapi.com) API.
 
-## Funcionalidades
+## Features
 
-Pedido:
+Core:
 
-- [x] Código en un repositorio público de GitHub.
-- [x] Dos listas paginadas de personajes, Character #1 y Character #2, para elegir uno en cada una.
-- [x] Cada personaje es una card con su status y su especie, además de la imagen y el nombre, como en el wireframe.
-- [x] Debajo de las listas, la comparación en tres secciones: `Character #1 - Only Episodes`, `Characters #1 & #2 - Shared Episodes` y `Character #2 - Only Episodes`.
-- [x] Validación: hasta que estén elegidos los dos personajes no se muestran episodios, y la app indica cuál falta elegir.
-- [x] Código dividido en componentes y organizado por feature (ver [Estructura del proyecto](#estructura-del-proyecto)).
-
-Deseable (nice to have):
-
-- [x] Deploy en un servicio gratuito: [Vercel](https://rick-and-morty-episode-matcher.vercel.app).
-- [x] Tests unitarios y de componentes (ver [Testing](#testing)).
+- [x] Two paginated character lists, Character #1 and Character #2, to pick one character from each.
+- [x] Each character is a card with its image, name, status and species.
+- [x] Below the lists, the comparison in three sections: `Character #1 - Only Episodes`, `Characters #1 & #2 - Shared Episodes` and `Character #2 - Only Episodes`.
+- [x] Validation: no episodes are shown until both characters are selected, and the app tells you which one is missing.
+- [x] Component-based code organized by feature (see [Project structure](#project-structure)).
+- [x] Deployed on [Vercel](https://rick-and-morty-episode-matcher.vercel.app).
+- [x] Unit and component tests (see [Testing](#testing)).
 
 Extras:
 
-- [x] Uso mínimo de la API: como máximo cuatro requests por render, todos cacheados.
-- [x] Responsive: de 375px a desktop, con las listas y las secciones de episodios lado a lado cuando hay lugar.
-- [x] Búsqueda por nombre con debounce, una por lista.
-- [x] Filtro por estado (All / Alive / Dead / Unknown), uno por lista.
-- [x] Bloqueo cruzado: el personaje elegido en una lista aparece deshabilitado en la otra, con la etiqueta `Selected in #X`.
-- [x] Contador de episodios en cada sección.
-- [x] Todo el estado en la URL: el link se puede compartir, sobrevive al refresh y el botón atrás deshace la última acción.
-- [x] Estados de carga, vacío y error, con `Retry`. Cada panel maneja los suyos: si falla una lista, la otra y la comparación siguen funcionando.
-- [x] Accesibilidad: navegación completa con teclado, foco visible, contraste WCAG AA validado con axe y animaciones que respetan `prefers-reduced-motion`.
-- [x] CI con GitHub Actions: formato, lint, typecheck, tests con cobertura y build en cada PR.
+- [x] Minimal API usage: at most four requests per render, all cached.
+- [x] Responsive: from 375px to desktop, with the lists and the episode sections side by side when there is room.
+- [x] Debounced search by name, one per list.
+- [x] Status filter (All / Alive / Dead / Unknown), one per list.
+- [x] Cross-locking: the character selected in one list appears disabled in the other, labeled `Selected in #X`.
+- [x] Episode count in each section.
+- [x] All state in the URL: the link can be shared, survives a refresh and the back button undoes the last action.
+- [x] Loading, empty and error states, with `Retry`. Each panel handles its own: if one list fails, the other one and the comparison keep working.
+- [x] Accessibility: full keyboard navigation, visible focus, WCAG AA contrast checked with axe and animations that respect `prefers-reduced-motion`.
+- [x] CI with GitHub Actions: formatting, lint, typecheck, tests with coverage and build on every PR.
 
-## Interpretación de la consigna
+## How the comparison works
 
-Las tres secciones son conjuntos excluyentes, como un diagrama de Venn. Con A y B como los episodios de cada personaje:
+The three sections are mutually exclusive sets, like a Venn diagram. With A and B as each character's episodes:
 
-| Sección                                | Conjunto | Episodios                  |
-| -------------------------------------- | -------- | -------------------------- |
-| `Character #1 - Only Episodes`         | A − B    | Aparece #1 y no aparece #2 |
-| `Characters #1 & #2 - Shared Episodes` | A ∩ B    | Aparecen los dos           |
-| `Character #2 - Only Episodes`         | B − A    | Aparece #2 y no aparece #1 |
+| Section                                | Set   | Episodes                  |
+| -------------------------------------- | ----- | ------------------------- |
+| `Character #1 - Only Episodes`         | A − B | #1 appears and #2 doesn't |
+| `Characters #1 & #2 - Shared Episodes` | A ∩ B | Both appear               |
+| `Character #2 - Only Episodes`         | B − A | #2 appears and #1 doesn't |
 
-Cada episodio aparece en una sola columna. Si "Only #1" listara todos los episodios de #1, los compartidos se repetirían y la palabra "only" perdería sentido. Por ejemplo, Rick y Morty comparten todos sus episodios, así que sus columnas "Only" quedan vacías y muestran un mensaje propio.
+Each episode appears in exactly one column. If "Only #1" listed every episode of #1, shared episodes would be repeated and the word "only" would lose its meaning. For example, Rick and Morty share all of their episodes, so their "Only" columns are empty and show a dedicated message.
 
-El "+" que aparece en el wireframe entre las dos listas no se implementa: la consigna define tres secciones para dos personajes, y con N personajes la comparación pasa a tener 2^N − 1 grupos. Queda en el roadmap.
+The comparison is limited to two characters on purpose: with N characters it has 2^N − 1 groups and no longer fits in three columns. Comparing N characters is on the roadmap.
 
-Detalle en [ADR-001](docs/DECISIONS.md#adr-001--interpretación-de-la-consigna) y [ADR-002](docs/DECISIONS.md#adr-002--el--del-wireframe).
+Details in [ADR-001](docs/DECISIONS.md#adr-001--comparison-semantics) and [ADR-002](docs/DECISIONS.md#adr-002--comparing-more-than-two-characters).
 
-## Decisiones técnicas
+## Technical decisions
 
-| Decisión                                                       | Por qué                                                                                               | Alternativa descartada                            |
-| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| Server Components que leen `searchParams` y hacen los requests | Datos de solo lectura y casi estáticos: la primera carga llega con datos y hay menos JS en el cliente | React Query en el cliente                         |
-| Todo el estado en la URL                                       | Link compartible, refresh y botón atrás sin código extra                                              | Estado local o global en el cliente               |
-| Pedir solo lo necesario, varios IDs por request                | Como máximo cuatro requests por render, todos cacheados                                               | Traer todos los episodios y filtrar en el cliente |
-| Zod para la URL y para las respuestas de la API                | Valida en runtime las dos fronteras de confianza; los tipos salen de los schemas                      | Validación manual con regex y type guards         |
-| Errores como resultado tipado (`ok`, `not-found`, `error`)     | Cada panel muestra su propio error y el resto de la página sigue funcionando                          | Lanzar excepciones y depender de `error.tsx`      |
-| Caché clásico de `fetch` con `revalidate` de un día            | Alcanza para datos casi estáticos y una sola página                                                   | Cache Components (`"use cache"`)                  |
-| Carpetas por feature (`characters`, `episodes`) y `shared/`    | Alta cohesión: un dominio nuevo es una carpeta nueva                                                  | Carpetas por tipo de archivo                      |
-| Tailwind con los colores como tokens del tema                  | Responsive inline y consistencia visual                                                               | CSS Modules                                       |
-| Jest + React Testing Library, tests de comportamiento          | Setup oficial de Next; buscar por rol valida la accesibilidad de paso                                 | Vitest y tests con snapshots                      |
+| Decision                                                         | Why                                                                                               | Discarded alternative                          |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Server Components that read `searchParams` and make the requests | Read-only, almost static data: the first load arrives with data and there's less JS on the client | React Query on the client                      |
+| All state in the URL                                             | Shareable links, refresh and back button with no extra code                                       | Local or global client state                   |
+| Fetch only what's needed, several IDs per request                | At most four requests per render, all cached                                                      | Fetch every episode and filter on the client   |
+| Zod for the URL and the API responses                            | Runtime validation at both trust boundaries; types come from the schemas                          | Manual validation with regexes and type guards |
+| Errors as a typed result (`ok`, `not-found`, `error`)            | Each panel shows its own error and the rest of the page keeps working                             | Throwing and relying on `error.tsx`            |
+| Classic `fetch` cache with a one-day `revalidate`                | Enough for almost static data and a single page                                                   | Cache Components (`"use cache"`)               |
+| Feature folders (`characters`, `episodes`) and `shared/`         | High cohesion: a new domain is a new folder                                                       | Folders by file type                           |
+| Tailwind with colors as theme tokens                             | Inline responsive styles and visual consistency                                                   | CSS Modules                                    |
+| Jest + React Testing Library, behavior tests                     | Official Next setup; querying by role validates accessibility along the way                       | Vitest and snapshot tests                      |
 
-El registro completo, con contexto y consecuencias de cada decisión, está en [`docs/DECISIONS.md`](docs/DECISIONS.md).
+The full record, with the context and consequences of each decision, is in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
-## Estructura del proyecto
+## Project structure
 
 ```
 src/
-  app/              layout, page, loading y error
+  app/              layout, page, loading and error
   features/
     characters/     api/, components/, lib/, schemas/
     episodes/       api/, components/, lib/, schemas/
-  shared/           componentes y utilidades que usan las dos features
-  lib/              estado de la URL: parseo, armado de links y hook
-  config/           constantes
+  shared/           components and utilities used by both features
+  lib/              URL state: parsing, link building and hook
+  config/           constants
 docs/
-  SPEC.md           especificación y lista de tareas
-  DECISIONS.md      decisiones técnicas (ADR)
+  SPEC.md           specification and task list
+  DECISIONS.md      technical decisions (ADRs)
 ```
 
-Los tests viven al lado de cada archivo (`compareEpisodes.test.ts`).
+Tests live next to the file they test (`compareEpisodes.test.ts`).
 
 ## Testing
 
-Qué se testea:
+What is tested:
 
-- La lógica pura: la comparación de episodios, el parseo y armado de la URL, la extracción de IDs y la resolución de cada modo de la comparación. `compareEpisodes` y `parseSearchParams` se hicieron con TDD.
-- La capa HTTP y las funciones de la API, con `fetch` mockeado: cada respuesta (200, 404, 5xx, timeout, body inválido) termina en el estado esperado.
-- Los componentes, con React Testing Library: lo que ve el usuario y lo que pasa cuando interactúa, buscando por rol y label.
+- The pure logic: the episode comparison, URL parsing and building, ID extraction and resolving each comparison mode. `compareEpisodes` and `parseSearchParams` were built with TDD.
+- The HTTP layer and the API functions, with a mocked `fetch`: every response (200, 404, 5xx, timeout, invalid body) ends up in the expected state.
+- The components, with React Testing Library: what the user sees and what happens when they interact, querying by role and label.
 
-Por qué así: los tests describen comportamiento, no implementación. Sin snapshots y con queries por rol, no se rompen con refactors internos y validan la accesibilidad de paso.
+Why this way: the tests describe behavior, not implementation. With no snapshots and role-based queries, they don't break with internal refactors and they validate accessibility along the way.
 
-Qué no se testea con Jest: los Server Components async (`page.tsx` y los paneles). Por eso no deciden nada: solo piden datos y delegan en funciones y componentes que sí tienen tests. Los tests E2E quedan en el roadmap.
+What Jest doesn't test: the async Server Components (`page.tsx` and the panels). That's why they don't make decisions: they only fetch data and delegate to functions and components that are tested. E2E tests are on the roadmap.
 
-Cobertura:
+Coverage:
 
 ```bash
-npm run test:coverage   # reporte en coverage/lcov-report/index.html
+npm run test:coverage   # report at coverage/lcov-report/index.html
 ```
 
-El CI corre los tests con cobertura en cada PR y en cada push a `main`.
+CI runs the tests with coverage on every PR and every push to `main`.
 
-## Proceso
+## Process
 
-El proyecto se hizo con Spec-Driven Development, con Claude Code como asistente:
+The project was built with Spec-Driven Development, using Claude Code as an assistant:
 
-- Antes de escribir código se definió todo en [`docs/SPEC.md`](docs/SPEC.md): requisitos, textos de la UI, contratos, plan de tests y una lista de tareas. Es la fuente de verdad: si algo no estaba definido, se decidía y se agregaba al SPEC antes de implementarlo.
-- [`CLAUDE.md`](CLAUDE.md) fija las reglas para el agente e importa el [`AGENTS.md`](AGENTS.md) que genera Next 16, que obliga a leer la documentación de la versión instalada antes de usar sus APIs.
-- Cada tarea se hizo por separado: primero un plan revisado, después la implementación y una revisión antes del commit. Los commits los hizo el autor.
-- En la lógica crítica, los tests se escribieron antes que la implementación. Se ve en el historial: [`7275972`](https://github.com/franfanton/rick-and-morty-episode-matcher/commit/7275972) (tests de `compareEpisodes` en rojo) → [`1f89a6a`](https://github.com/franfanton/rick-and-morty-episode-matcher/commit/1f89a6a) (implementación), y [`d1af6fa`](https://github.com/franfanton/rick-and-morty-episode-matcher/commit/d1af6fa) → [`2c23402`](https://github.com/franfanton/rick-and-morty-episode-matcher/commit/2c23402) para `parseSearchParams`.
-- Una rama y un PR por bloque de trabajo, con Conventional Commits y merge sin squash, para conservar esos commits.
-- `main` está protegida: solo se mergea con el CI en verde (formato, lint, typecheck, tests con cobertura y build). Vercel despliega desde `main` y genera previews por PR.
+- Before writing any code, everything was defined in [`docs/SPEC.md`](docs/SPEC.md): requirements, UI copy, contracts, a test plan and a task list. It is the source of truth: anything not defined there was decided and added to the SPEC before being implemented.
+- [`CLAUDE.md`](CLAUDE.md) sets the rules for the agent and imports the [`AGENTS.md`](AGENTS.md) generated by Next 16, which requires reading the installed version's documentation before using its APIs.
+- Each task was done separately: first a reviewed plan, then the implementation and a review before committing. The author made every commit.
+- For the critical logic, tests were written before the implementation. You can see it in the history: [`7275972`](https://github.com/franfanton/rick-and-morty-episode-matcher/commit/7275972) (failing `compareEpisodes` tests) → [`1f89a6a`](https://github.com/franfanton/rick-and-morty-episode-matcher/commit/1f89a6a) (implementation), and [`d1af6fa`](https://github.com/franfanton/rick-and-morty-episode-matcher/commit/d1af6fa) → [`2c23402`](https://github.com/franfanton/rick-and-morty-episode-matcher/commit/2c23402) for `parseSearchParams`.
+- One branch and one PR per block of work, with Conventional Commits and non-squash merges, to keep those commits.
+- `main` is protected: merges only with green CI (formatting, lint, typecheck, tests with coverage and build). Vercel deploys from `main` and creates previews per PR.
 
 ## Roadmap
 
-- Comparar N personajes (el "+" del wireframe).
-- Filtro por especie: la API no expone el listado de especies, así que un selector exigiría traer todos los personajes.
-- Toggle de tema claro/oscuro.
-- Headers de seguridad (CSP).
-- Prefetch de la página siguiente de cada lista.
-- Tests E2E con Playwright para el flujo principal y el bloqueo cruzado. Como los fetch se hacen en el server, Playwright no puede mockearlos: irían contra la API real, con datos estables, en un job de CI separado.
+- Compare N characters.
+- Species filter: the API doesn't expose the list of species, so a dropdown would require fetching every character.
+- Light/dark theme toggle.
+- Security headers (CSP).
+- Prefetch the next page of each list.
+- E2E tests with Playwright for the main flow and cross-locking. Since the fetches run on the server, Playwright can't mock them: they would hit the real API, with stable data, in a separate CI job.
 
-### Limitaciones conocidas
+### Known limitations
 
-- La API pública tiene rate limit y, si se hacen muchos requests seguidos, responde 429. La app lo muestra como estado de error con `Retry` en el panel afectado, y los avatares que no cargan muestran la inicial del nombre.
+- The public API is rate limited and responds with 429 after many requests in a row. The app shows it as an error state with `Retry` in the affected panel, and avatars that fail to load show the name's initial.
 
-## Autor
+## Author
 
 Francisco Fanton · [GitHub](https://github.com/franfanton) · [LinkedIn](https://www.linkedin.com/in/franciscofanton)

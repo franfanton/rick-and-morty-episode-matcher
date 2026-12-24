@@ -1,66 +1,66 @@
 # SPEC · Rick and Morty Episode Matcher
 
-Especificación funcional y técnica del challenge Frontend Engineer (Next.js).
-Es la fuente de verdad para implementar: si algo no está acá, se consulta antes de inventarlo.
+Functional and technical specification of the app (Next.js).
+It is the source of truth for implementation: if something isn't here, ask before making it up.
 
 - API: https://rickandmortyapi.com (REST)
-- Decisiones y alternativas descartadas: `docs/DECISIONS.md`
-- Reglas de trabajo para el agente: `CLAUDE.md`
+- Decisions and discarded alternatives: `docs/DECISIONS.md`
+- Working rules for the agent: `CLAUDE.md`
 
 ---
 
-## 1. Objetivo
+## 1. Goal
 
-Una página que permite elegir un personaje en cada una de dos listas paginadas (Character #1 y Character #2) y compara sus episodios en tres columnas:
+A page to pick a character from each of two paginated lists (Character #1 and Character #2) that compares their episodes in three columns:
 
-| Columna                              | Conjunto | Significado                                |
-| ------------------------------------ | -------- | ------------------------------------------ |
-| Character #1 - Only Episodes         | A − B    | Episodios donde aparece #1 y no aparece #2 |
-| Characters #1 & #2 - Shared Episodes | A ∩ B    | Episodios donde aparecen los dos           |
-| Character #2 - Only Episodes         | B − A    | Episodios donde aparece #2 y no aparece #1 |
+| Column                               | Set   | Meaning                                  |
+| ------------------------------------ | ----- | ---------------------------------------- |
+| Character #1 - Only Episodes         | A − B | Episodes where #1 appears and #2 doesn't |
+| Characters #1 & #2 - Shared Episodes | A ∩ B | Episodes where both appear               |
+| Character #2 - Only Episodes         | B − A | Episodes where #2 appears and #1 doesn't |
 
-A y B son los conjuntos de IDs de episodios de cada personaje. Las tres columnas son excluyentes: cada episodio aparece en una sola.
+A and B are the sets of episode IDs of each character. The three columns are mutually exclusive: each episode appears in exactly one.
 
-## 2. Alcance
+## 2. Scope
 
-Incluido:
+Included:
 
-- Dos listas paginadas e independientes, con cards (imagen, nombre, status y especie).
-- Selección de un personaje por lista, con bloqueo cruzado (no se puede elegir el mismo en ambos lados).
-- Comparación de episodios en tres columnas, con contador en cada una.
-- Validación: sin las dos selecciones no se muestran episodios.
-- Buscador por nombre con debounce, uno por lista.
-- Filtro por estado (All / Alive / Dead / Unknown), uno por lista.
-- Todo el estado en la URL.
-- Estados de carga, vacío y error, con reintento.
-- Responsive y accesible.
-- Tests unitarios y de componentes. CI. Deploy en Vercel.
+- Two independent paginated lists, with cards (image, name, status and species).
+- Selecting one character per list, with cross-locking (the same character can't be picked on both sides).
+- Episode comparison in three columns, with a count in each one.
+- Validation: no episodes are shown without both selections.
+- Debounced search by name, one per list.
+- Status filter (All / Alive / Dead / Unknown), one per list.
+- All state in the URL.
+- Loading, empty and error states, with retry.
+- Responsive and accessible.
+- Unit and component tests. CI. Deploy on Vercel.
 
-Fuera de alcance (roadmap del README):
+Out of scope (README roadmap):
 
-- Comparar N personajes (el "+" del wireframe).
-- Filtro por especie.
-- Toggle de tema claro/oscuro.
-- Headers de seguridad (CSP).
-- Prefetch de la página siguiente.
-- Tests E2E con Playwright. Cubrirían la integración de los Server Components async, que Jest no puede testear. Se estiman entre 1 y 2 horas (setup, tests y CI), lo que excede el tamaño del challenge. Alcance propuesto: el flujo principal (elegir dos personajes y verificar las tres secciones con sus contadores) y la validación con bloqueo cruzado, contra la API real (los fetch son del server y Playwright no puede mockearlos) usando datos estables como Rick (1) y Morty (2), en un job de CI separado.
+- Comparing N characters.
+- Species filter.
+- Light/dark theme toggle.
+- Security headers (CSP).
+- Prefetching the next page.
+- E2E tests with Playwright. They would cover the integration of the async Server Components, which Jest can't test. Estimated at 1 to 2 hours (setup, tests and CI), which exceeds the project's scope. Proposed scope: the main flow (pick two characters and check the three sections with their counts) and validation with cross-locking, against the real API (fetches run on the server and Playwright can't mock them) using stable data such as Rick (1) and Morty (2), in a separate CI job.
 
 ## 3. Stack
 
-- Next.js 16.5.1 (App Router, Turbopack) + React + TypeScript (`strict` y `noUncheckedIndexedAccess`).
-  - Cache Components desactivado: se usa el modelo de caché clásico (`fetch` con `revalidate`).
-  - `AGENTS.md` (lo genera `next dev`) se commitea: indica a los agentes que lean la documentación de la versión instalada en `node_modules/next/dist/docs/`. `CLAUDE.md` lo importa.
-  - Si esa documentación contradice este SPEC, se actualiza el SPEC antes de implementar.
+- Next.js 16.5.1 (App Router, Turbopack) + React + TypeScript (`strict` and `noUncheckedIndexedAccess`).
+  - Cache Components disabled: the classic caching model is used (`fetch` with `revalidate`).
+  - `AGENTS.md` (generated by `next dev`) is committed: it tells agents to read the installed version's documentation in `node_modules/next/dist/docs/`. `CLAUDE.md` imports it.
+  - If that documentation contradicts this SPEC, the SPEC is updated before implementing.
 - Tailwind CSS.
 - Zod.
 - Jest + React Testing Library + `@testing-library/user-event` + `@testing-library/jest-dom`.
 - ESLint + Prettier.
-- npm. Node LTS (fijado en `.nvmrc`).
+- npm. Node LTS (pinned in `.nvmrc`).
 - GitHub Actions. Vercel.
 
-No se agregan otras dependencias sin aprobación.
+No other dependencies are added without approval.
 
-## 4. Estructura de carpetas
+## 4. Folder structure
 
 ```
 src/
@@ -70,18 +70,18 @@ src/
     loading.tsx
     error.tsx
     globals.css
-    icon.svg          favicon (portal con los colores del tema)
-    SiteHeader.tsx    header con el fondo espacial
-    PageStarfield.tsx capa fija de estrellas de toda la página
-    ShootingStar.tsx  estrella fugaz del fondo (una sola pasada al cargar)
-    shootingStars.ts  posición, ángulo y demora de cada estrella fugaz
-    pageContainer.ts  clases del contenedor que comparten el header y el <main>
-    panelsGrid.ts     clases de la grilla de paneles que comparten page.tsx y loading.tsx
+    icon.svg          favicon (portal in the theme colors)
+    SiteHeader.tsx    header with the space background
+    PageStarfield.tsx fixed star layer for the whole page
+    ShootingStar.tsx  background shooting star (a single pass on load)
+    shootingStars.ts  position, angle and delay of each shooting star
+    pageContainer.ts  container classes shared by the header and <main>
+    panelsGrid.ts     panel grid classes shared by page.tsx and loading.tsx
   features/
     characters/
       api/            getCharacters.ts, getCharactersByIds.ts
       components/     CharacterPanel, CharacterResults, CharacterResultsLoader, CharacterResultsSkeleton, CharacterList, CharacterCard, CharacterAvatar, SelectedCharacterBar, ClearSelectionButton, CharacterSearch, StatusFilter
-                      characterGrid.ts, filterBar.ts (clases de layout que comparten los componentes y sus placeholders de carga)
+                      characterGrid.ts, filterBar.ts (layout classes shared by the components and their loading placeholders)
       lib/            selectedCharacter.ts, toCharacterSummary.ts, statusFilterLabels.ts
       schemas/        character.schema.ts
     episodes/
@@ -91,557 +91,557 @@ src/
       schemas/        episode.schema.ts
   shared/
     components/       Pagination, EmptyState, ErrorState, PortalBackground, Skeleton
-                      paginationLayout.ts (alto mínimo que comparten Pagination y el skeleton de la lista)
+                      paginationLayout.ts (minimum height shared by Pagination and the list skeleton)
     lib/              http.ts, toArray.ts, accent.ts
-    testing/          setupFetchMock.ts, mockNavigation.ts (helpers de tests; excluidos de la cobertura)
+    testing/          setupFetchMock.ts, mockNavigation.ts (test helpers; excluded from coverage)
   lib/
-    searchParams.ts   schema Zod de la URL, parseo y armado de URLs
-    useUrlState.ts    hook cliente para navegar cambiando el estado de la URL
+    searchParams.ts   Zod schema for the URL, parsing and URL building
+    useUrlState.ts    client hook to navigate by changing the URL state
   config/
     constants.ts
 ```
 
-- Tests al lado de cada archivo: `compareEpisodes.test.ts`, `CharacterCard.test.tsx`.
-- Componentes en PascalCase; funciones, hooks y utilidades en camelCase.
-- A `shared/` va solo lo que usan dos features o más.
+- Tests next to each file: `compareEpisodes.test.ts`, `CharacterCard.test.tsx`.
+- Components in PascalCase; functions, hooks and utilities in camelCase.
+- Only what two or more features use goes in `shared/`.
 
-## 5. API externa
+## 5. External API
 
-Base: `https://rickandmortyapi.com/api`. Todo es GET.
+Base: `https://rickandmortyapi.com/api`. Everything is GET.
 
-| Uso                        | Endpoint                                                         |
-| -------------------------- | ---------------------------------------------------------------- |
-| Lista paginada con filtros | `/character?page={n}&name={texto}&status={alive\|dead\|unknown}` |
-| Personajes elegidos        | `/character/{id1},{id2}`                                         |
-| Episodios necesarios       | `/episode/{id1},{id2},...`                                       |
+| Use                         | Endpoint                                                        |
+| --------------------------- | --------------------------------------------------------------- |
+| Paginated list with filters | `/character?page={n}&name={text}&status={alive\|dead\|unknown}` |
+| Selected characters         | `/character/{id1},{id2}`                                        |
+| Needed episodes             | `/episode/{id1},{id2},...`                                      |
 
-Comportamiento conocido (verificado):
+Known behavior (verified):
 
-- La lista devuelve `info` (`count`, `pages`, `next`, `prev`) y `results`, con hasta 20 personajes por página. El tamaño de página no se puede cambiar.
-- Con varios IDs devuelve un array; con un solo ID devuelve un objeto. Aplica a `/character` y a `/episode`.
-- Cada personaje trae `episode`: un array de URLs de episodios (ej. `https://rickandmortyapi.com/api/episode/1`).
-- Una búsqueda sin resultados y una página fuera de rango devuelven 404 con `{"error":"There is nothing here"}`.
-- Un ID inexistente pedido solo devuelve 404 con `{"error":"Character not found"}`.
-- Al pedir varios IDs donde alguno no existe, devuelve 200 con un array que solo trae los existentes.
-- La app decide por el código 404, nunca por el texto del campo `error`.
+- The list returns `info` (`count`, `pages`, `next`, `prev`) and `results`, with up to 20 characters per page. The page size can't be changed.
+- With several IDs it returns an array; with a single ID it returns an object. Applies to `/character` and `/episode`.
+- Each character includes `episode`: an array of episode URLs (e.g. `https://rickandmortyapi.com/api/episode/1`).
+- A search with no results and an out-of-range page return 404 with `{"error":"There is nothing here"}`.
+- A single nonexistent ID returns 404 with `{"error":"Character not found"}`.
+- Requesting several IDs where some don't exist returns 200 with an array containing only the existing ones.
+- The app decides by the 404 status code, never by the text of the `error` field.
 
-Reglas de uso:
+Usage rules:
 
-- Nunca traer todos los episodios ni todos los personajes.
-- La URL base es una constante; nunca sale de parámetros del usuario.
-- Los IDs de episodios salen de la respuesta de la API, nunca de la URL de la app.
-- Los query params se arman siempre con `URLSearchParams`.
+- Never fetch every episode or every character.
+- The base URL is a constant; it never comes from user parameters.
+- Episode IDs come from the API response, never from the app's URL.
+- Query params are always built with `URLSearchParams`.
 
-## 6. Constantes (`src/config/constants.ts`)
+## 6. Constants (`src/config/constants.ts`)
 
-| Nombre               | Valor                             | Uso                                       |
-| -------------------- | --------------------------------- | ----------------------------------------- |
-| `API_BASE_URL`       | `https://rickandmortyapi.com/api` | Base de todos los requests                |
-| `FETCH_TIMEOUT_MS`   | `8000`                            | Timeout de cada request                   |
-| `REVALIDATE_SECONDS` | `86400`                           | Caché de los fetch (datos casi estáticos) |
-| `SEARCH_DEBOUNCE_MS` | `400`                             | Debounce del buscador                     |
-| `MAX_SEARCH_LENGTH`  | `50`                              | Largo máximo de la búsqueda               |
-| `MAX_PAGE`           | `100`                             | Tope de página aceptado desde la URL      |
-| `MAX_CHARACTER_ID`   | `10000`                           | Tope de ID aceptado desde la URL          |
+| Name                 | Value                             | Use                                |
+| -------------------- | --------------------------------- | ---------------------------------- |
+| `API_BASE_URL`       | `https://rickandmortyapi.com/api` | Base for every request             |
+| `FETCH_TIMEOUT_MS`   | `8000`                            | Timeout for each request           |
+| `REVALIDATE_SECONDS` | `86400`                           | Fetch cache (almost static data)   |
+| `SEARCH_DEBOUNCE_MS` | `400`                             | Search debounce                    |
+| `MAX_SEARCH_LENGTH`  | `50`                              | Maximum search length              |
+| `MAX_PAGE`           | `100`                             | Maximum page accepted from the URL |
+| `MAX_CHARACTER_ID`   | `10000`                           | Maximum ID accepted from the URL   |
 
-## 7. Modelo de datos (schemas Zod)
+## 7. Data model (Zod schemas)
 
-Los tipos de TypeScript se infieren de los schemas (`z.infer`); no se declaran a mano.
+TypeScript types are inferred from the schemas (`z.infer`); they aren't declared by hand.
 
 `character.schema.ts`:
 
-- `characterStatusSchema`: enum `"Alive" | "Dead" | "unknown"` (valores tal cual llegan de la API).
-- `characterSchema`: `id` (entero positivo), `name` (string), `status`, `species` (string), `image` (URL), `episode` (array de URLs).
-- `characterPageSchema`: `info` (`count`, `pages`, `next` nullable, `prev` nullable) y `results` (array de `characterSchema`).
-- `characterOrCharactersSchema`: acepta un personaje o un array y siempre devuelve un array (usa `toArray`).
-- `characterSummarySchema`: `characterSchema.pick` de `id`, `name`, `status`, `species` e `image`. Es lo que se manda al cliente (sin `episode`).
+- `characterStatusSchema`: enum `"Alive" | "Dead" | "unknown"` (values exactly as the API returns them).
+- `characterSchema`: `id` (positive integer), `name` (string), `status`, `species` (string), `image` (URL), `episode` (array of URLs).
+- `characterPageSchema`: `info` (`count`, `pages`, nullable `next`, nullable `prev`) and `results` (array of `characterSchema`).
+- `characterOrCharactersSchema`: accepts a character or an array and always returns an array (uses `toArray`).
+- `characterSummarySchema`: `characterSchema.pick` of `id`, `name`, `status`, `species` and `image`. This is what is sent to the client (without `episode`).
 
 `episode.schema.ts`:
 
-- `episodeSchema`: `id` (entero positivo), `name` (string), `air_date` (string), `episode` (string, código tipo `S01E01`).
-- `episodeOrEpisodesSchema`: acepta un episodio o un array y siempre devuelve un array.
+- `episodeSchema`: `id` (positive integer), `name` (string), `air_date` (string), `episode` (string, a code like `S01E01`).
+- `episodeOrEpisodesSchema`: accepts an episode or an array and always returns an array.
 
-Los campos que la app no usa no se declaran (Zod los descarta).
+Fields the app doesn't use aren't declared (Zod strips them).
 
-## 8. Estado en la URL (`src/lib/searchParams.ts`)
+## 8. URL state (`src/lib/searchParams.ts`)
 
-Parámetros:
+Parameters:
 
-| Parámetro            | Tipo                                     | Default (se omite de la URL) |
-| -------------------- | ---------------------------------------- | ---------------------------- |
-| `page1`, `page2`     | entero 1..`MAX_PAGE`                     | `1`                          |
-| `name1`, `name2`     | string recortado, 1..`MAX_SEARCH_LENGTH` | sin filtro                   |
-| `status1`, `status2` | `alive` \| `dead` \| `unknown`           | sin filtro (All)             |
-| `c1`, `c2`           | entero 1..`MAX_CHARACTER_ID`             | sin selección                |
+| Parameter            | Type                                   | Default (omitted from the URL) |
+| -------------------- | -------------------------------------- | ------------------------------ |
+| `page1`, `page2`     | integer 1..`MAX_PAGE`                  | `1`                            |
+| `name1`, `name2`     | trimmed string, 1..`MAX_SEARCH_LENGTH` | no filter                      |
+| `status1`, `status2` | `alive` \| `dead` \| `unknown`         | no filter (All)                |
+| `c1`, `c2`           | integer 1..`MAX_CHARACTER_ID`          | no selection                   |
 
-Tipos:
+Types:
 
 - `Slot = 1 | 2`
-- `StatusFilterValue = "alive" | "dead" | "unknown"` (inferido de `statusFilterSchema`; el nombre evita chocar con el componente `StatusFilter`)
+- `StatusFilterValue = "alive" | "dead" | "unknown"` (inferred from `statusFilterSchema`; the name avoids clashing with the `StatusFilter` component)
 - `ListState = { page: number; name: string | null; status: StatusFilterValue | null; selectedId: number | null }`
 - `AppState = Record<Slot, ListState>`
 
-Funciones (puras, testeadas):
+Functions (pure, tested):
 
 - `parseSearchParams(raw: Record<string, string | string[] | undefined>): AppState`
-  - Si un parámetro llega como array, se toma el primer valor.
-  - Cualquier valor inválido se reemplaza por su default, sin lanzar errores.
-  - Si `c1 === c2`, se descarta `c2`.
-- `toSearchParams(state: AppState): URLSearchParams`: omite los valores por default.
-- `applyChange(state: AppState, slot: Slot, change: ListChange): AppState`, donde `ListChange` es uno de:
+  - If a parameter arrives as an array, the first value is used.
+  - Any invalid value is replaced with its default, without throwing.
+  - If `c1 === c2`, `c2` is dropped.
+- `toSearchParams(state: AppState): URLSearchParams`: omits default values.
+- `applyChange(state: AppState, slot: Slot, change: ListChange): AppState`, where `ListChange` is one of:
   - `{ type: "page"; page: number }`
-  - `{ type: "name"; name: string }`: string vacío quita el filtro; vuelve a página 1.
-  - `{ type: "status"; status: StatusFilterValue | null }`: `null` es All; vuelve a página 1.
-  - `{ type: "clearFilters" }`: quita `name` y `status`; vuelve a página 1.
-  - `{ type: "select"; id: number | null }`: `null` deselecciona. Si `id` es el elegido del otro slot, no cambia nada. Si `id` es el ya elegido en ese slot, deselecciona.
-  - Los cambios de un slot nunca tocan el otro slot.
-- `buildHref(state: AppState): string`: `/` + query string (o `/` si no hay parámetros).
+  - `{ type: "name"; name: string }`: an empty string removes the filter; goes back to page 1.
+  - `{ type: "status"; status: StatusFilterValue | null }`: `null` is All; goes back to page 1.
+  - `{ type: "clearFilters" }`: removes `name` and `status`; goes back to page 1.
+  - `{ type: "select"; id: number | null }`: `null` deselects. If `id` is the other slot's selection, nothing changes. If `id` is already selected in that slot, it deselects.
+  - Changes to one slot never touch the other slot.
+- `buildHref(state: AppState): string`: `/` + query string (or `/` if there are no parameters).
 
-Hook cliente (`src/lib/useUrlState.ts`):
+Client hook (`src/lib/useUrlState.ts`):
 
-- Lee el estado actual con `useSearchParams` + `parseSearchParams`.
-- Expone `update(slot, change, { replace?: boolean })`: aplica `applyChange` y navega con `router.push` (o `router.replace` si `replace`), siempre con `{ scroll: false }`.
-- Expone `isPending` (de `useTransition`) para mostrar el estado de carga sin bloquear la UI.
+- Reads the current state with `useSearchParams` + `parseSearchParams`.
+- Exposes `update(slot, change, { replace?: boolean })`: applies `applyChange` and navigates with `router.push` (or `router.replace` if `replace`), always with `{ scroll: false }`.
+- Exposes `isPending` (from `useTransition`) to show the loading state without blocking the UI.
 
-Navegación:
+Navigation:
 
-- Buscador: `replace` (cada tecla no agrega entradas al historial).
-- Filtro de estado, selección y paginación: `push` (el botón atrás deshace la última acción).
+- Search: `replace` (keystrokes don't add history entries).
+- Status filter, selection and pagination: `push` (the back button undoes the last action).
 
-## 9. Capa de API
+## 9. API layer
 
 `src/shared/lib/http.ts`:
 
 - `fetchJson<T>(url: string, schema: ZodType<T>): Promise<ApiResult<T>>`
 - `ApiResult<T> = { status: "ok"; data: T } | { status: "not-found" } | { status: "error" }`
-- Usa `AbortSignal.timeout(FETCH_TIMEOUT_MS)` y `next: { revalidate: REVALIDATE_SECONDS }`.
-- Mapeo:
-  - 2xx y el body pasa el schema → `ok`.
+- Uses `AbortSignal.timeout(FETCH_TIMEOUT_MS)` and `next: { revalidate: REVALIDATE_SECONDS }`.
+- Mapping:
+  - 2xx and the body passes the schema → `ok`.
   - 404 → `not-found`.
-  - Otro status, timeout, error de red o body que no pasa el schema → `error` (con `console.error` del detalle; nunca se muestra al usuario).
+  - Any other status, timeout, network error or a body that fails the schema → `error` (with a `console.error` of the details; never shown to the user).
 
-Funciones de features:
+Feature functions:
 
 - `getCharacters({ page, name, status }): Promise<ApiResult<CharacterPage>>`
-- `getCharactersByIds(ids: number[]): Promise<ApiResult<Character[]>>`. Con `ids` vacío devuelve `ok` con `[]` sin hacer request.
-- `getEpisodesByIds(ids: number[]): Promise<ApiResult<Episode[]>>`. Mismo comportamiento con `ids` vacío.
+- `getCharactersByIds(ids: number[]): Promise<ApiResult<Character[]>>`. With empty `ids` it returns `ok` with `[]` without making a request.
+- `getEpisodesByIds(ids: number[]): Promise<ApiResult<Episode[]>>`. Same behavior with empty `ids`.
 
-Cómo se interpreta `not-found` según el contexto:
+How `not-found` is interpreted by context:
 
-- Lista con página 1 → "sin resultados para los filtros".
-- Lista con página mayor a 1 → "la página no existe".
-- Personaje elegido → "personaje no encontrado".
+- List on page 1 → "no results for the filters".
+- List on a page above 1 → "the page doesn't exist".
+- Selected character → "character not found".
 
-## 10. Lógica de dominio (`src/features/episodes/lib`)
+## 10. Domain logic (`src/features/episodes/lib`)
 
-- `extractEpisodeIds(urls: string[]): number[]`: toma el ID del final de cada URL; ignora las URLs que no terminan en un entero positivo; sin duplicados.
+- `extractEpisodeIds(urls: string[]): number[]`: takes the ID from the end of each URL; ignores URLs that don't end in a positive integer; no duplicates.
 - `compareEpisodes(idsA: number[], idsB: number[]): { onlyA: number[]; shared: number[]; onlyB: number[] }`
-  - Cada resultado sin duplicados y ordenado de menor a mayor (el orden de ID coincide con el de emisión).
-  - Implementada con `Set`.
+  - Each result has no duplicates and is sorted ascending (ID order matches air order).
+  - Implemented with `Set`.
 
-## 11. Composición de la página
+## 11. Page composition
 
 `app/page.tsx` (Server Component, async):
 
-1. `await searchParams` (en las versiones recientes de Next es una Promise) y `parseSearchParams`.
-2. Pide los personajes elegidos en un solo request (`getCharactersByIds([c1, c2])`, solo los presentes).
-3. Para cada slot resuelve su selección con `resolveSelectedCharacter` (`features/characters/lib/selectedCharacter.ts`; sin selección → `none`):
-   - `ok` y el `id` está en el array → ese personaje.
-   - `ok` y el `id` no está en el array (con varios IDs la API devuelve 200 solo con los existentes, ver §5) → el slot queda como `Character not found`.
-   - `not-found` (caso de un solo ID) → el slot queda como `Character not found`.
-   - `error` → ver "Aislamiento de errores": las listas siguen funcionando, la barra de cada slot con selección muestra el error y la comparación muestra su `ErrorState`.
-4. Renderiza:
-   - Dos `CharacterPanel` (uno por slot).
-   - `EpisodeComparisonPanel` dentro de su propio `Suspense`.
+1. `await searchParams` (a Promise in recent Next versions) and `parseSearchParams`.
+2. Fetches the selected characters in a single request (`getCharactersByIds([c1, c2])`, only the ones present).
+3. For each slot, resolves its selection with `resolveSelectedCharacter` (`features/characters/lib/selectedCharacter.ts`; no selection → `none`):
+   - `ok` and the `id` is in the array → that character.
+   - `ok` and the `id` isn't in the array (with several IDs the API returns 200 with only the existing ones, see §5) → the slot shows `Character not found`.
+   - `not-found` (single-ID case) → the slot shows `Character not found`.
+   - `error` → see "Error isolation": the lists keep working, the bar of each slot with a selection shows the error and the comparison shows its `ErrorState`.
+4. Renders:
+   - Two `CharacterPanel`s (one per slot).
+   - `EpisodeComparisonPanel` inside its own `Suspense`.
 
-El header es `SiteHeader`, renderizado en `app/layout.tsx`, así se ve también durante `loading.tsx` y `error.tsx`.
+The header is `SiteHeader`, rendered in `app/layout.tsx`, so it is also visible during `loading.tsx` and `error.tsx`.
 
-`CharacterPanel` (Server Component, sincrónico):
+`CharacterPanel` (Server Component, synchronous):
 
-- Recibe el slot, el `AppState` completo (para armar links que preserven el resto del estado) y la selección resuelta de su slot (`SelectedCharacter`).
-- Renderiza el título, `SelectedCharacterBar`, la barra de filtros (`CharacterSearch` + `StatusFilter`) y un `Suspense` con `fallback` `CharacterResultsSkeleton` alrededor de `CharacterResultsLoader`.
-- La `key` del `Suspense` se deriva de `page`, `name` y `status` del slot: vuelve a mostrar el skeleton al cambiar de página o filtros. No incluye `selectedId`: seleccionar no debe remontar la lista (la espera la cubre el `aria-busy` de `CharacterList`).
-- El `Suspense` envuelve solo los resultados: el título, la barra y los filtros nunca se remontan (si el buscador se remontara con cada cambio de `name`, perdería el foco y el texto).
-- El `<section>` lleva `aria-labelledby` al título, con el id generado por `useId` (funciona en Server Components). El título tiene `tabIndex={-1}` para recibir el foco al quitar la selección (ver `ClearSelectionButton` en §12).
+- Receives the slot, the full `AppState` (to build links that preserve the rest of the state) and its slot's resolved selection (`SelectedCharacter`).
+- Renders the title, `SelectedCharacterBar`, the filter bar (`CharacterSearch` + `StatusFilter`) and a `Suspense` with a `CharacterResultsSkeleton` `fallback` around `CharacterResultsLoader`.
+- The `Suspense` `key` is derived from the slot's `page`, `name` and `status`: the skeleton shows again when the page or filters change. It doesn't include `selectedId`: selecting must not remount the list (the wait is covered by `CharacterList`'s `aria-busy`).
+- The `Suspense` wraps only the results: the title, the bar and the filters are never remounted (if the search box remounted on every `name` change, it would lose focus and text).
+- The `<section>` has `aria-labelledby` pointing to the title, with the id generated by `useId` (works in Server Components). The title has `tabIndex={-1}` to receive focus when the selection is cleared (see `ClearSelectionButton` in §12).
 
-`CharacterResultsLoader` (Server Component, async): pide la página con `getCharacters` y renderiza `CharacterResults`.
+`CharacterResultsLoader` (Server Component, async): fetches the page with `getCharacters` and renders `CharacterResults`.
 
-`CharacterResults` (Server Component, sincrónico, testeado):
+`CharacterResults` (Server Component, synchronous, tested):
 
-- `ok` → `CharacterList` (con `toCharacterSummary`) y `Pagination`.
-- `not-found` en página 1 → `EmptyState` "sin resultados"; el link `Clear filters` solo aparece si hay nombre o estado.
-- `not-found` en página mayor a 1 → `EmptyState` "página inexistente" con `Go to page 1`.
+- `ok` → `CharacterList` (with `toCharacterSummary`) and `Pagination`.
+- `not-found` on page 1 → "no results" `EmptyState`; the `Clear filters` link only appears if there is a name or a status.
+- `not-found` on a page above 1 → "page doesn't exist" `EmptyState` with `Go to page 1`.
 - `error` → `ErrorState`.
 
 `EpisodeComparisonPanel` (Server Component, async):
 
-- Si `getCharactersByIds` dio `error`, renderiza `EpisodeComparison` en modo error, con una o con dos selecciones. Tiene prioridad sobre el modo validación.
-- Si falta alguna selección (sin elegir o `Character not found`), renderiza `EpisodeComparison` en modo validación, sin requests.
-- Con las dos selecciones: junta los IDs de episodios de ambos personajes, pide la unión en un solo request, calcula `compareEpisodes` y renderiza las tres secciones.
-- Si `getEpisodesByIds` da `error` o `not-found`, renderiza `EpisodeComparison` en modo error de episodios.
-- Las decisiones viven en `comparisonMode.ts` (funciones puras, testeadas): `resolveComparisonPair`, `groupEpisodeIds`, `episodeIdsToFetch` y `buildComparisonMode`. El panel solo las encadena con `getEpisodesByIds`.
-- En `page.tsx`, su `Suspense` tiene `fallback` `EpisodeComparisonSkeleton` y una `key` derivada solo de `c1` y `c2`: al cambiar de personaje vuelve a mostrar el skeleton; paginar o filtrar no lo remonta. `loading.tsx` muestra el mismo skeleton debajo de las listas.
+- If `getCharactersByIds` returned `error`, renders `EpisodeComparison` in error mode, with one or two selections. It takes priority over validation mode.
+- If a selection is missing (not picked or `Character not found`), renders `EpisodeComparison` in validation mode, with no requests.
+- With both selections: gathers the episode IDs of both characters, fetches their union in a single request, computes `compareEpisodes` and renders the three sections.
+- If `getEpisodesByIds` returns `error` or `not-found`, renders `EpisodeComparison` in episodes-error mode.
+- The decisions live in `comparisonMode.ts` (pure, tested functions): `resolveComparisonPair`, `groupEpisodeIds`, `episodeIdsToFetch` and `buildComparisonMode`. The panel only chains them with `getEpisodesByIds`.
+- In `page.tsx`, its `Suspense` has an `EpisodeComparisonSkeleton` `fallback` and a `key` derived only from `c1` and `c2`: changing characters shows the skeleton again; paginating or filtering doesn't remount it. `loading.tsx` shows the same skeleton below the lists.
 
-`EpisodeComparison` decide qué mostrar según el modo que le pasa el panel:
+`EpisodeComparison` decides what to show based on the mode the panel passes:
 
-- Modo error: renderiza `ErrorState` con `Couldn't load the selected characters. Try again.` y `Retry`. Vive en este componente para poder testearlo con Jest; el panel es un Server Component async y no se testea (§16).
-- Modo error de episodios: `ErrorState` con `Couldn't load episodes. Try again.` y `Retry`.
-- Modo validación: el mensaje para 0 o 1 selecciones.
-- Con las dos selecciones: las tres secciones con sus contadores.
+- Error mode: renders `ErrorState` with `Couldn't load the selected characters. Try again.` and `Retry`. It lives in this component so it can be tested with Jest; the panel is an async Server Component and isn't tested (§16).
+- Episodes-error mode: `ErrorState` with `Couldn't load episodes. Try again.` and `Retry`.
+- Validation mode: the message for 0 or 1 selections.
+- With both selections: the three sections with their counts.
 
-Aislamiento de errores:
+Error isolation:
 
-- Los errores recuperables (API caída, timeout, 5xx) no lanzan excepciones. Llegan como `ApiResult` y cada panel renderiza su propio `ErrorState`. Si falla la lista #2, la lista #1 y la comparación siguen funcionando.
-- Si `getCharactersByIds` da `error`:
-  - Las dos listas siguen funcionando (búsqueda, filtro, paginación y selección).
-  - La `SelectedCharacterBar` de cada slot con selección muestra `Couldn't load the selected character.`, sin botón propio.
-  - La zona de comparación muestra su `ErrorState` con `Couldn't load the selected characters. Try again.` y `Retry`, también si hay una sola selección. Como `router.refresh()` vuelve a pedir todo, ese único botón reintenta también los personajes elegidos.
-- Solo los errores inesperados (bugs) llegan a `app/error.tsx`.
+- Recoverable errors (API down, timeout, 5xx) don't throw. They arrive as `ApiResult` and each panel renders its own `ErrorState`. If list #2 fails, list #1 and the comparison keep working.
+- If `getCharactersByIds` returns `error`:
+  - Both lists keep working (search, filter, pagination and selection).
+  - The `SelectedCharacterBar` of each slot with a selection shows `Couldn't load the selected character.`, with no button of its own.
+  - The comparison area shows its `ErrorState` with `Couldn't load the selected characters. Try again.` and `Retry`, even with a single selection. Since `router.refresh()` refetches everything, that single button also retries the selected characters.
+- Only unexpected errors (bugs) reach `app/error.tsx`.
 
-Reintento:
+Retry:
 
-- `ErrorState` reintenta con `router.refresh()` dentro de `startTransition`.
-- `app/error.tsx` usa la prop `retry()` (estable desde Next 16.3), que vuelve a pedir los datos y re-renderiza el segmento. `reset()` no vuelve a pedir los datos, por eso no se usa.
+- `ErrorState` retries with `router.refresh()` inside `startTransition`.
+- `app/error.tsx` uses the `retry()` prop (stable since Next 16.3), which refetches the data and re-renders the segment. `reset()` doesn't refetch the data, so it isn't used.
 
-## 12. Componentes
+## 12. Components
 
-Server o client: solo son client los que tienen interacción (`"use client"`).
+Server or client: only interactive components are client components (`"use client"`).
 
-| Componente                  | Tipo   | Responsabilidad                                                                 |
-| --------------------------- | ------ | ------------------------------------------------------------------------------- |
-| `CharacterPanel`            | server | Título, barra de selección, filtros y `Suspense` de los resultados (sincrónico) |
-| `CharacterResults`          | server | Lista y paginación, o el estado vacío o de error de la lista                    |
-| `CharacterResultsLoader`    | server | Pide la página con `getCharacters` (async) y renderiza `CharacterResults`       |
-| `CharacterResultsSkeleton`  | server | Skeleton de la lista y de la paginación, con el layout de `CharacterResults`    |
-| `CharacterList`             | client | Grilla de cards dentro de un contenedor con scroll interno                      |
-| `CharacterCard`             | client | Botón de selección (toggle) con imagen, nombre, status y especie                |
-| `CharacterAvatar`           | client | Imagen 64×64 con placeholder mientras carga y la inicial del nombre si falla    |
-| `SelectedCharacterBar`      | server | Muestra el elegido del slot; el botón para quitarlo es `ClearSelectionButton`   |
-| `ClearSelectionButton`      | client | Botón "Clear selection" que deselecciona el slot con `useUrlState`              |
-| `CharacterSearch`           | client | Input con debounce que actualiza `name`                                         |
-| `StatusFilter`              | client | Control segmentado (`radiogroup`) que actualiza `status`                        |
-| `Pagination`                | server | Links "Previous" / "Next" y "Page X of Y", armados con `buildHref`              |
-| `EpisodeComparisonPanel`    | server | Pide los episodios y calcula la comparación                                     |
-| `EpisodeComparisonSkeleton` | server | Skeleton de la comparación mientras cargan los episodios                        |
-| `EpisodeComparison`         | server | Estado de error, de validación o las tres secciones                             |
-| `EpisodeSection`            | server | Título con contador, subtítulo, lista o vacío                                   |
-| `EpisodeRow`                | server | `S01E01 - Pilot - December 2, 2013`                                             |
-| `EmptyState`                | server | Mensaje + acción opcional (link armado con `buildHref`), con `PortalBackground` |
-| `ErrorState`                | client | Mensaje + botón "Retry"                                                         |
-| `PortalBackground`          | server | Portal verde en CSS con animación sutil; respeta `prefers-reduced-motion`       |
-| `Skeleton`                  | server | Placeholders de carga de cards y filas                                          |
+| Component                   | Type   | Responsibility                                                                   |
+| --------------------------- | ------ | -------------------------------------------------------------------------------- |
+| `CharacterPanel`            | server | Title, selection bar, filters and the results' `Suspense` (synchronous)          |
+| `CharacterResults`          | server | List and pagination, or the list's empty or error state                          |
+| `CharacterResultsLoader`    | server | Fetches the page with `getCharacters` (async) and renders `CharacterResults`     |
+| `CharacterResultsSkeleton`  | server | List and pagination skeleton, with the `CharacterResults` layout                 |
+| `CharacterList`             | client | Card grid inside a container with internal scroll                                |
+| `CharacterCard`             | client | Selection button (toggle) with image, name, status and species                   |
+| `CharacterAvatar`           | client | 64×64 image with a placeholder while loading and the name's initial on failure   |
+| `SelectedCharacterBar`      | server | Shows the slot's selection; the button to clear it is `ClearSelectionButton`     |
+| `ClearSelectionButton`      | client | "Clear selection" button that deselects the slot with `useUrlState`              |
+| `CharacterSearch`           | client | Debounced input that updates `name`                                              |
+| `StatusFilter`              | client | Segmented control (`radiogroup`) that updates `status`                           |
+| `Pagination`                | server | "Previous" / "Next" links and "Page X of Y", built with `buildHref`              |
+| `EpisodeComparisonPanel`    | server | Fetches the episodes and computes the comparison                                 |
+| `EpisodeComparisonSkeleton` | server | Comparison skeleton while episodes load                                          |
+| `EpisodeComparison`         | server | Error state, validation state or the three sections                              |
+| `EpisodeSection`            | server | Title with count, subtitle, list or empty state                                  |
+| `EpisodeRow`                | server | `S01E01 - Pilot - December 2, 2013`                                              |
+| `EmptyState`                | server | Message + optional action (link built with `buildHref`), with `PortalBackground` |
+| `ErrorState`                | client | Message + "Retry" button                                                         |
+| `PortalBackground`          | server | Green CSS portal with a subtle animation; respects `prefers-reduced-motion`      |
+| `Skeleton`                  | server | Loading placeholders for cards and rows                                          |
 
-Detalles de comportamiento:
+Behavior details:
 
 - `CharacterCard`:
-  - Es un `<button type="button">` con `aria-pressed` según esté elegido.
-  - Si está elegido en el otro slot: `disabled` y muestra la etiqueta "Selected in #X" como badge superpuesto (posición absoluta en la esquina inferior derecha). No cambia el alto: todas las cards miden lo mismo. La opacidad de bloqueada se aplica a la imagen y al texto, no al badge.
-  - El status se muestra con punto de color y con texto (nunca solo color).
-  - Imagen con `next/image` y `alt=""` (decorativa: el nombre ya es texto dentro del botón; con `alt` se leería dos veces).
-  - El nombre se corta con `…` si no entra; su `<span>` lleva `title` con el nombre completo. Va en el span y no en el botón: en el botón, el `title` se expondría como descripción accesible y el nombre se leería dos veces.
-  - Presentacional: recibe `onSelect`; no usa `useUrlState`.
-  - La imagen usa `CharacterAvatar`: placeholder del mismo tamaño mientras carga (`animate-pulse` solo con `motion-safe`) y, si falla, la inicial del nombre sobre `bg-surface`, sin ícono roto. Ningún estado cambia el tamaño de la card.
+  - It is a `<button type="button">` with `aria-pressed` depending on whether it is selected.
+  - If it is selected in the other slot: `disabled`, and it shows the "Selected in #X" label as an overlaid badge (absolutely positioned in the bottom-right corner). It doesn't change the height: all cards are the same size. The locked opacity applies to the image and text, not the badge.
+  - Status is shown with a colored dot and with text (never color alone).
+  - Image with `next/image` and `alt=""` (decorative: the name is already text inside the button; with an `alt` it would be read twice).
+  - The name is truncated with `…` if it doesn't fit; its `<span>` has a `title` with the full name. It goes on the span and not the button: on the button, the `title` would be exposed as the accessible description and the name would be read twice.
+  - Presentational: receives `onSelect`; doesn't use `useUrlState`.
+  - The image uses `CharacterAvatar`: a same-size placeholder while loading (`animate-pulse` only with `motion-safe`) and, on failure, the name's initial on `bg-surface`, with no broken-image icon. No state changes the card's size.
 - `CharacterList`:
-  - Contenedor de altura fija con `overflow-y: auto`; 1 columna hasta `xl` y 2 desde `xl` (entre `md` y `xl` las dos listas van lado a lado y las cards serían demasiado angostas para 2 columnas).
-  - Recibe `CharacterSummary[]`, armados con `toCharacterSummary` (objetos nuevos sin `episode`, para no serializar los episodios al cliente).
-  - Usa `useUrlState` y pasa a cada card `isSelected`, `blockedBySlot` y `onSelect`.
-  - Mientras `isPending`, ignora los clics y el contenedor lleva `aria-busy`.
-  - `<ul role="list">`: con `list-style: none` Safari/VoiceOver deja de anunciarlo como lista.
+  - Fixed-height container with `overflow-y: auto`; 1 column up to `xl` and 2 from `xl` (between `md` and `xl` the two lists sit side by side and the cards would be too narrow for 2 columns).
+  - Receives `CharacterSummary[]`, built with `toCharacterSummary` (new objects without `episode`, so episodes aren't serialized to the client).
+  - Uses `useUrlState` and passes `isSelected`, `blockedBySlot` and `onSelect` to each card.
+  - While `isPending`, it ignores clicks and the container has `aria-busy`.
+  - `<ul role="list">`: with `list-style: none`, Safari/VoiceOver stops announcing it as a list.
 - `StatusFilter`:
-  - `role="radiogroup"` con `aria-label` y 4 `<button type="button" role="radio">` con `aria-checked`. La opción marcada sale de la URL; sin `status`, es "All".
-  - Tabindex roving: solo la opción marcada está en el orden de Tab.
-  - Izquierda/Arriba y Derecha/Abajo mueven el foco a la opción anterior/siguiente (circular) y la eligen.
-  - Navega con `push`; "All" quita el parámetro.
-  - No se bloquea mientras hay una navegación pendiente: gana la última elección.
+  - `role="radiogroup"` with `aria-label` and 4 `<button type="button" role="radio">` with `aria-checked`. The checked option comes from the URL; without `status`, it is "All".
+  - Roving tabindex: only the checked option is in the Tab order.
+  - Left/Up and Right/Down move focus to the previous/next option (wrapping around) and select it.
+  - Navigates with `push`; "All" removes the parameter.
+  - It isn't locked while a navigation is pending: the last choice wins.
 - `CharacterSearch`:
-  - `<label>` visualmente oculto conectado al input con un `id` de `useId`.
-  - Inicializa con el `name` de la URL.
-  - `maxLength` igual a `MAX_SEARCH_LENGTH`.
-  - Debounce de `SEARCH_DEBOUNCE_MS` y navegación con `replace`.
-  - La navegación del debounce usa el estado más reciente de la URL: no deshace un cambio hecho mientras corría el debounce (por ejemplo, una selección).
-  - Si `name` cambia en la URL por otra vía (link `Clear filters`, botón atrás), el input toma ese valor. Cuando la URL cambia por la navegación del propio buscador, no se pisa lo que se está escribiendo.
-  - Al vencer el debounce, si el texto normalizado es igual al `name` de la URL, no navega: cambiar `name` vuelve a la página 1, y montar el componente o recibir un `name` desde la URL (botón atrás) no deben perder la página.
+  - Visually hidden `<label>` connected to the input with an `id` from `useId`.
+  - Initializes with the URL's `name`.
+  - `maxLength` equal to `MAX_SEARCH_LENGTH`.
+  - `SEARCH_DEBOUNCE_MS` debounce and navigation with `replace`.
+  - The debounced navigation uses the latest URL state: it doesn't undo a change made while the debounce was running (for example, a selection).
+  - If `name` changes in the URL some other way (the `Clear filters` link, the back button), the input takes that value. When the URL changes because of the search box's own navigation, what's being typed isn't overwritten.
+  - When the debounce fires, if the normalized text equals the URL's `name`, it doesn't navigate: changing `name` goes back to page 1, and mounting the component or receiving a `name` from the URL (back button) must not lose the page.
 - `SelectedCharacterBar`:
-  - El nombre se corta con `…` si no entra, así el botón `Clear selection` queda siempre visible.
+  - The name is truncated with `…` if it doesn't fit, so the `Clear selection` button is always visible.
 - `ClearSelectionButton`:
-  - Al quitar la selección mueve el foco al título del panel: el botón desaparece al cambiar la URL y, si no, el foco caería al `<body>`.
-  - Con una navegación pendiente no hace nada (ni navega ni mueve el foco).
+  - When clearing the selection, it moves focus to the panel title: the button disappears when the URL changes and, otherwise, focus would fall to `<body>`.
+  - With a pending navigation it does nothing (neither navigates nor moves focus).
 - `CharacterResultsSkeleton`:
-  - Reserva el lugar de la paginación con el mismo layout que `CharacterResults` (clases compartidas), así la lista y lo que está debajo no saltan al terminar la carga.
-  - Las cards placeholder miden lo mismo que `CharacterCard`: reproducen sus tres líneas (nombre, status y especie) con las mismas alturas de línea, así la grilla no se reacomoda al cargar.
+  - Reserves the pagination's space with the same layout as `CharacterResults` (shared classes), so the list and what's below it don't jump when loading finishes.
+  - The placeholder cards are the same size as `CharacterCard`: they reproduce its three lines (name, status and species) with the same line heights, so the grid doesn't reflow on load.
 - `Pagination`:
-  - `<nav>` con `aria-label`.
-  - En la página 1 no se renderiza "Previous"; en la última no se renderiza "Next".
-  - Alto mínimo igual al de un link, así `Page 1 of 1` (sin links) mide lo mismo que el placeholder del skeleton.
+  - `<nav>` with `aria-label`.
+  - On page 1 "Previous" isn't rendered; on the last page "Next" isn't rendered.
+  - Minimum height equal to a link's, so `Page 1 of 1` (no links) is the same size as the skeleton's placeholder.
 - `EpisodeSection`:
-  - `<section>` con `aria-labelledby` apuntando a su título, con el id generado por `useId`.
-  - Desde `lg` (secciones lado a lado), la lista y el estado vacío tienen la misma altura fija (`h-96`) en las tres secciones. Por debajo de `lg`, la lista usa `max-h-96` (scroll solo si es larga) y el estado vacío tiene su altura natural.
-  - La lista scrollea por dentro. El contenedor que scrollea (el `<ul role="list">`) lleva `tabIndex={0}` y `aria-labelledby` al título, para poder scrollear con teclado (regla `scrollable-region-focusable` de axe).
-  - El subtítulo reserva siempre dos líneas, así las listas de las tres columnas arrancan a la misma altura aunque un nombre sea largo.
+  - `<section>` with `aria-labelledby` pointing to its title, with the id generated by `useId`.
+  - From `lg` (sections side by side), the list and the empty state have the same fixed height (`h-96`) in all three sections. Below `lg`, the list uses `max-h-96` (scrolls only if long) and the empty state has its natural height.
+  - The list scrolls internally. The scrolling container (the `<ul role="list">`) has `tabIndex={0}` and `aria-labelledby` pointing to the title, so it can be scrolled with the keyboard (axe rule `scrollable-region-focusable`).
+  - The subtitle always reserves two lines, so the lists in the three columns start at the same height even if a name is long.
 
-## 13. Textos de la UI (inglés, literales)
+## 13. UI copy (English, verbatim)
 
-Generales:
+General:
 
-- Título de la pestaña y del header: `Rick and Morty Episode Matcher`
-- Subtítulo del header: `Compare the episodes of any two characters.`
-- Descripción (metadata): `Pick two Rick and Morty characters and compare their episodes: the ones only each of them appears in, and the ones they share.`
+- Tab and header title: `Rick and Morty Episode Matcher`
+- Header subtitle: `Compare the episodes of any two characters.`
+- Description (metadata): `Pick two Rick and Morty characters and compare their episodes: the ones only each of them appears in, and the ones they share.`
 - `<html lang="en">`
 
-Listas:
+Lists:
 
-- Títulos: `Character #1`, `Character #2`
-- Barra de selección vacía: `No character selected`
-- Barra de selección: `Selected: {name}` + botón `Clear selection` (aria-label `Clear selection in Character #{slot}`)
-- Personaje elegido inexistente: `Character not found` + botón `Clear selection`
-- Error al cargar el personaje elegido: `Couldn't load the selected character.` (sin botón; el `Retry` está en la comparación)
-- Etiqueta en card bloqueada: `Selected in #{otherSlot}`
-- Buscador: placeholder `Search by name`; label oculto `Search by name in Character #{slot}` (contiene el texto visible, WCAG 2.5.3)
-- Filtro de estado: opciones `All`, `Alive`, `Dead`, `Unknown`; aria-label del grupo `Filter Character #{slot} by status`
-- Paginación: `Previous`, `Next`, `Page {page} of {pages}`; aria-label `Character #{slot} pagination`
-- Sin resultados (sin punto final; `{Status}` es el texto visible del filtro de estado: `Alive`, `Dead` o `Unknown`):
-  - Con búsqueda y estado: `No characters found for "{name}" with status {Status}`
-  - Solo con estado: `No characters found with status {Status}`
-  - Solo con búsqueda: `No characters found for "{name}"`
-  - Sin filtros: `No characters found`
-  - Si hay búsqueda o filtro de estado, link `Clear filters`
-- Página inexistente: `This page doesn't exist` + link `Go to page 1`
-- Error: `Couldn't load characters. Try again.` + botón `Retry`
+- Titles: `Character #1`, `Character #2`
+- Empty selection bar: `No character selected`
+- Selection bar: `Selected: {name}` + `Clear selection` button (aria-label `Clear selection in Character #{slot}`)
+- Nonexistent selected character: `Character not found` + `Clear selection` button
+- Error loading the selected character: `Couldn't load the selected character.` (no button; the `Retry` is in the comparison)
+- Label on a locked card: `Selected in #{otherSlot}`
+- Search: placeholder `Search by name`; hidden label `Search by name in Character #{slot}` (contains the visible text, WCAG 2.5.3)
+- Status filter: options `All`, `Alive`, `Dead`, `Unknown`; group aria-label `Filter Character #{slot} by status`
+- Pagination: `Previous`, `Next`, `Page {page} of {pages}`; aria-label `Character #{slot} pagination`
+- No results (no trailing period; `{Status}` is the status filter's visible text: `Alive`, `Dead` or `Unknown`):
+  - With search and status: `No characters found for "{name}" with status {Status}`
+  - Status only: `No characters found with status {Status}`
+  - Search only: `No characters found for "{name}"`
+  - No filters: `No characters found`
+  - If there is a search or a status filter, a `Clear filters` link
+- Nonexistent page: `This page doesn't exist` + `Go to page 1` link
+- Error: `Couldn't load characters. Try again.` + `Retry` button
 
-Comparación:
+Comparison:
 
-- Sin ninguna selección: `Pick a character in each list to compare their episodes.`
-- Falta una: `Now pick a character in Character #{slotFaltante}.`
-- Títulos con contador:
+- No selection: `Pick a character in each list to compare their episodes.`
+- One missing: `Now pick a character in Character #{missingSlot}.`
+- Titles with count:
   - `Character #1 - Only Episodes ({n})`
   - `Characters #1 & #2 - Shared Episodes ({n})`
   - `Character #2 - Only Episodes ({n})`
-- Subtítulos:
+- Subtitles:
   - `Episodes with {name1} but not {name2}`
   - `Episodes with both {name1} and {name2}`
   - `Episodes with {name2} but not {name1}`
-- Vacíos:
+- Empty:
   - `{name1} has no episodes without {name2}.`
   - `{name1} and {name2} don't share any episodes.`
   - `{name2} has no episodes without {name1}.`
-- Error: `Couldn't load episodes. Try again.` + botón `Retry`
-- Error al cargar los personajes elegidos (con una o dos selecciones): `Couldn't load the selected characters. Try again.` + botón `Retry`
+- Error: `Couldn't load episodes. Try again.` + `Retry` button
+- Error loading the selected characters (with one or two selections): `Couldn't load the selected characters. Try again.` + `Retry` button
 
-Carga (visualmente ocultos, para lectores de pantalla; los skeletons son decorativos):
+Loading (visually hidden, for screen readers; the skeletons are decorative):
 
-- Lista: `Loading characters…`
-- Comparación: `Loading episodes…`
+- List: `Loading characters…`
+- Comparison: `Loading episodes…`
 
-Página (`app/error.tsx`):
+Page (`app/error.tsx`):
 
-- `Something went wrong.` + botón `Retry`
+- `Something went wrong.` + `Retry` button
 
-## 14. Estilos
+## 14. Styles
 
-Tema oscuro único. Los colores se definen una sola vez como tokens de Tailwind (en `@theme` de `globals.css` si es Tailwind v4; en `tailwind.config` si es v3) y nunca se usan hex sueltos en componentes.
+A single dark theme. Colors are defined once as Tailwind tokens (in `@theme` in `globals.css` for Tailwind v4; in `tailwind.config` for v3) and loose hex values are never used in components.
 
-| Token            | Hex       | Uso                                                       |
-| ---------------- | --------- | --------------------------------------------------------- |
-| `background`     | `#0B1020` | Fondo de página                                           |
-| `surface`        | `#151B2E` | Cards                                                     |
-| `border`         | `#26304A` | Bordes                                                    |
-| `header`         | `#043c6e` | Brillo del header y títulos de secciones de episodios     |
-| `primary`        | `#88e23b` | Selección, foco, botones; acento de episodios compartidos |
-| `accent-rick`    | `#a6cccc` | Acento del personaje #1                                   |
-| `accent-morty`   | `#ebe480` | Acento del personaje #2                                   |
-| `text`           | `#E6F1F5` | Texto principal                                           |
-| `text-muted`     | `#9AA7BD` | Texto secundario                                          |
-| `status-alive`   | `#4ADE80` | Status Alive                                              |
-| `status-dead`    | `#F87171` | Status Dead                                               |
-| `status-unknown` | `#9CA3AF` | Status unknown                                            |
+| Token            | Hex       | Use                                               |
+| ---------------- | --------- | ------------------------------------------------- |
+| `background`     | `#0B1020` | Page background                                   |
+| `surface`        | `#151B2E` | Cards                                             |
+| `border`         | `#26304A` | Borders                                           |
+| `header`         | `#043c6e` | Header glow and episode section titles            |
+| `primary`        | `#88e23b` | Selection, focus, buttons; shared episodes accent |
+| `accent-rick`    | `#a6cccc` | Character #1 accent                               |
+| `accent-morty`   | `#ebe480` | Character #2 accent                               |
+| `text`           | `#E6F1F5` | Main text                                         |
+| `text-muted`     | `#9AA7BD` | Secondary text                                    |
+| `status-alive`   | `#4ADE80` | Alive status                                      |
+| `status-dead`    | `#F87171` | Dead status                                       |
+| `status-unknown` | `#9CA3AF` | unknown status                                    |
 
-- Contraste mínimo WCAG AA (4.5:1 para texto). Validar en especial el texto sobre `primary`.
-- Foco visible en todos los elementos interactivos (`focus-visible` con `primary`).
-- Layout responsive:
-  - Mobile: listas y secciones apiladas; en la barra de filtros, el buscador a ancho completo y el filtro de estado debajo.
-  - Barra de filtros: apilada hasta `xl` (entre `md` y `xl` los paneles van lado a lado y el buscador quedaría demasiado angosto); desde `xl`, en una fila, con el buscador ocupando el espacio que sobra. `loading.tsx` muestra un placeholder con la misma altura y el mismo layout, así la lista no salta al terminar la carga.
-  - Desde `md`: las dos listas lado a lado.
-  - Desde `lg`: las tres secciones de episodios lado a lado, con altura fija y scroll interno, como las listas de personajes (detalle en §12).
-- Color por personaje: los títulos `Character #1` y `Character #2` de los paneles y las barras de título de las secciones de episodios llevan un borde izquierdo con el acento de su personaje (#1 `accent-rick`, #2 `accent-morty`, compartidos `primary`). El texto no cambia de color. El mapeo vive en `shared/lib/accent.ts`.
-- Títulos de sección: `Character #1`, `Character #2` y los títulos de las tres secciones de episodios.
-  - Fuente `Lilita One` (`next/font/google`, token `font-heading`) con `tracking-wide`, al mismo tamaño que el resto del texto de la sección: `text-xl` en los paneles y `text-lg` en las secciones de episodios.
-  - Viene en un solo peso (400): sin `font-semibold`, que haría que el navegador genere un bold falso.
-  - Los subtítulos (`Episodes with…`) y el resto del texto siguen en la fuente base.
-  - A 1280px el título más largo (`Characters #1 & #2 - Shared Episodes`, con el contador más ancho entre 0 y 51) entra en una línea: ~354px de 364px disponibles. En mobile puede pasar a dos líneas, igual que con la fuente base.
-  - El color no cambia (`text`), así que el contraste es el mismo.
+- Minimum WCAG AA contrast (4.5:1 for text). Pay special attention to text on `primary`.
+- Visible focus on every interactive element (`focus-visible` with `primary`).
+- Responsive layout:
+  - Mobile: lists and sections stacked; in the filter bar, the search box at full width and the status filter below it.
+  - Filter bar: stacked up to `xl` (between `md` and `xl` the panels sit side by side and the search box would be too narrow); from `xl`, in a row, with the search box taking the remaining space. `loading.tsx` shows a placeholder with the same height and layout, so the list doesn't jump when loading finishes.
+  - From `md`: the two lists side by side.
+  - From `lg`: the three episode sections side by side, with fixed height and internal scroll, like the character lists (details in §12).
+- Per-character color: the panel titles `Character #1` and `Character #2` and the title bars of the episode sections have a left border in their character's accent (#1 `accent-rick`, #2 `accent-morty`, shared `primary`). The text color doesn't change. The mapping lives in `shared/lib/accent.ts`.
+- Section titles: `Character #1`, `Character #2` and the titles of the three episode sections.
+  - `Lilita One` font (`next/font/google`, token `font-heading`) with `tracking-wide`, at the same size as the rest of the section's text: `text-xl` in the panels and `text-lg` in the episode sections.
+  - It comes in a single weight (400): no `font-semibold`, which would make the browser synthesize a fake bold.
+  - The subtitles (`Episodes with…`) and the rest of the text stay in the base font.
+  - At 1280px the longest title (`Characters #1 & #2 - Shared Episodes`, with the widest count between 0 and 51) fits on one line: ~354px out of 364px available. On mobile it may wrap to two lines, as with the base font.
+  - The color doesn't change (`text`), so the contrast is the same.
 - Header:
-  - Fuente display `Luckiest Guy` (`next/font/google`, token `font-display`), solo en el título.
-  - Subtítulo en `Lilita One` (token `font-heading`, con `tracking-wide`), como los títulos de sección, al mismo tamaño que antes.
-  - Título en `accent-rick` con glow (`text-shadow`) en `primary`; subtítulo en `text`.
-  - El header y el `<main>` comparten el contenedor (`PAGE_CONTAINER_CLASS`: `max-w-7xl` y `px-4`), así el título queda alineado con los paneles.
-- Fondo espacial, solo con CSS y sin imágenes:
-  - Toda la página: una capa fija (`position: fixed`, `inset: 0`, detrás del contenido), así el cielo queda quieto al scrollear y no hay corte entre el header y la página. Tiene dos zonas:
-    - Detrás de la columna del contenido (`PAGE_CONTAINER_CLASS`): estrellas tenues y estáticas de `text` al 15% como máximo. Contraste con una estrella justo detrás (píxel más claro `text` al 15% sobre `background`): `text-muted` 5.29:1 y `text` 11.19:1, para los textos que van directo sobre el fondo (títulos de los paneles, subtítulos de las secciones de episodios, `Page X of Y`).
-    - Fuera de la columna (los costados en pantallas anchas, donde no hay texto): las mismas estrellas que el header, estáticas. Una máscara horizontal las muestra solo afuera, con una transición de 6rem que termina en el borde de la columna; el ancho sale de `--container-7xl`, el mismo de `PAGE_CONTAINER_CLASS`. En mobile la columna ocupa todo el ancho y quedan solo las tenues.
-  - Header, sin fondo propio: dos capas de estrellas más brillantes (una estática y otra que titila lento solo con `motion-safe`) que se desvanecen hacia abajo, un halo del color `background` detrás del texto y un brillo de portal (`primary` al 25% en el centro, `header` al 60% alrededor) que termina transparente.
-  - El halo es opaco detrás del título y del subtítulo, con bordes difusos: ninguna estrella queda detrás de una letra. El punto más claro detrás del texto es el centro del brillo (`primary` al 25% sobre `background`): título 6.17:1 y subtítulo 9.28:1.
-  - Estrellas fugaces: ocho trazos de `text` que se desvanecen en la cola, solo con `motion-safe` (sin la animación no se ven). Cada una pasa una sola vez al cargar la página, sin loop, y dura 1.2s; las demoras van de 0.6s a 3.3s, así la última termina a los 4.5s, antes de los 5 segundos de WCAG 2.2.2 (sin control de pausa). La posición, el ángulo y la demora de cada una están en `app/shootingStars.ts`. Nunca cruzan por detrás de un texto, porque cada una va recortada (`overflow: hidden`) a una zona sin texto:
-    - Header (4): la franja de arriba de todo, de 1.5rem de alto, que termina antes del halo (el `py-10` del header menos el `1rem` que el halo sobresale del texto). Son las únicas que se ven en todos los anchos.
-    - Costados (2 en cada uno): la franja entre el borde de la pantalla y la columna del contenido (ancho `(100% - --container-7xl) / 2`, nunca negativo). Donde la columna ocupa todo el ancho las franjas miden 0 y estas estrellas no se ven.
+  - Display font `Luckiest Guy` (`next/font/google`, token `font-display`), only in the title.
+  - Subtitle in `Lilita One` (token `font-heading`, with `tracking-wide`), like the section titles, at the same size as before.
+  - Title in `accent-rick` with a glow (`text-shadow`) in `primary`; subtitle in `text`.
+  - The header and `<main>` share the container (`PAGE_CONTAINER_CLASS`: `max-w-7xl` and `px-4`), so the title lines up with the panels.
+- Space background, CSS only, no images:
+  - Whole page: a fixed layer (`position: fixed`, `inset: 0`, behind the content), so the sky stays still when scrolling and there's no seam between the header and the page. It has two zones:
+    - Behind the content column (`PAGE_CONTAINER_CLASS`): faint, static stars of `text` at 15% at most. Contrast with a star right behind (lightest pixel `text` at 15% over `background`): `text-muted` 5.29:1 and `text` 11.19:1, for text that sits directly on the background (panel titles, episode section subtitles, `Page X of Y`).
+    - Outside the column (the sides on wide screens, where there's no text): the same stars as the header, static. A horizontal mask shows them only outside, with a 6rem transition that ends at the column's edge; the width comes from `--container-7xl`, the same as `PAGE_CONTAINER_CLASS`. On mobile the column takes the full width and only the faint ones remain.
+  - Header, with no background of its own: two brighter star layers (one static and one twinkling slowly, only with `motion-safe`) that fade out downwards, a halo in the `background` color behind the text and a portal glow (`primary` at 25% in the center, `header` at 60% around it) that ends transparent.
+  - The halo is opaque behind the title and subtitle, with soft edges: no star sits behind a letter. The lightest point behind the text is the center of the glow (`primary` at 25% over `background`): title 6.17:1 and subtitle 9.28:1.
+  - Shooting stars: eight `text` strokes that fade out at the tail, only with `motion-safe` (without the animation they aren't visible). Each one passes a single time when the page loads, with no loop, and lasts 1.2s; the delays range from 0.6s to 3.3s, so the last one ends at 4.5s, before WCAG 2.2.2's 5 seconds (no pause control). Each one's position, angle and delay are in `app/shootingStars.ts`. They never cross behind text, because each one is clipped (`overflow: hidden`) to a text-free zone:
+    - Header (4): the strip at the very top, 1.5rem tall, ending before the halo (the header's `py-10` minus the `1rem` the halo extends past the text). They are the only ones visible at every width.
+    - Sides (2 on each): the strip between the screen edge and the content column (width `(100% - --container-7xl) / 2`, never negative). Where the column takes the full width the strips are 0 wide and these stars aren't visible.
 
-## 15. Seguridad
+## 15. Security
 
-- Nunca `dangerouslySetInnerHTML`.
-- Nunca usar valores de la URL en `href` o `src` sin pasar por `parseSearchParams` y `buildHref`.
-- `next.config`: `images.remotePatterns` solo con `https://rickandmortyapi.com` y el path `/api/character/avatar/**` (path real del campo `image`, verificado en T1.3).
-- Sin variables de entorno ni secretos.
+- Never `dangerouslySetInnerHTML`.
+- Never use URL values in `href` or `src` without going through `parseSearchParams` and `buildHref`.
+- `next.config`: `images.remotePatterns` only with `https://rickandmortyapi.com` and the path `/api/character/avatar/**` (the real path of the `image` field, verified in T1.3).
+- No environment variables or secrets.
 
-## 16. Plan de testing
+## 16. Testing plan
 
-Prioridad de queries en componentes: `getByRole` → `getByLabelText` → `getByText`. `data-testid` solo como último recurso. Sin snapshots.
+Query priority in components: `getByRole` → `getByLabelText` → `getByText`. `data-testid` only as a last resort. No snapshots.
 
-Mocks: `jest.fn()` para `fetch` y para `next/navigation` (`useRouter`, `useSearchParams`). Sin MSW.
+Mocks: `jest.fn()` for `fetch` and for `next/navigation` (`useRouter`, `useSearchParams`). No MSW.
 
-Unitarios:
+Unit:
 
-- `compareEpisodes` (TDD): intersección parcial; conjuntos idénticos; sin intersección; A vacío; B vacío; entradas con duplicados; resultados ordenados.
-- `parseSearchParams` (TDD): valores válidos; `page` no numérico, 0, negativo, decimal y mayor a `MAX_PAGE` → 1; `name` vacío o con espacios → null; `name` largo → recortado a `MAX_SEARCH_LENGTH`; `status` inválido o en mayúsculas → null; `c` inválido → null; `c1 === c2` → `c2` null; parámetro repetido → primer valor; parámetros desconocidos ignorados.
-- `applyChange`, `toSearchParams` y `buildHref`: cambios de nombre, estado y `clearFilters` vuelven a página 1; la selección se mantiene; seleccionar el elegido del otro slot no cambia nada; seleccionar el ya elegido deselecciona; un slot no toca al otro; defaults omitidos.
-- `extractEpisodeIds`: URLs válidas; URL mal formada ignorada; duplicados eliminados.
-- `toArray`: objeto → `[objeto]`; array → mismo array.
-- `toCharacterSummary`: devuelve un objeto nuevo con los 5 campos y sin `episode`.
-- `resolveComparisonPair`: error de personajes con una o dos selecciones → `selection-error`; sin selecciones → validación de los dos; falta uno (sin elegir, ausente del array o `not-found`) → validación de ese slot; los dos encontrados → el par, buscado por `id`.
-- `groupEpisodeIds`: agrupa los IDs de episodios de los dos personajes con `compareEpisodes`.
-- `episodeIdsToFetch`: unión ordenada de los tres grupos.
-- `buildComparisonMode`: episodios `error` o `not-found` → `episodes-error`; `ok` → `ready` con los nombres y los episodios de cada grupo en orden de ID; un episodio ausente de la respuesta se omite.
-- Schemas: un objeto válido parsea; un status desconocido falla; objeto o array → siempre array.
-- `fetchJson`: 200 válido → `ok`; 404 → `not-found`; 500 → `error`; body inválido → `error`; timeout o error de red → `error`.
-- `getCharacters`: arma la URL con los parámetros presentes y omite los ausentes.
-- `getCharactersByIds` / `getEpisodesByIds`: `ids` vacío → `ok` con `[]` sin llamar a `fetch`; un solo ID (objeto) → array de uno.
+- `compareEpisodes` (TDD): partial intersection; identical sets; no intersection; empty A; empty B; inputs with duplicates; sorted results.
+- `parseSearchParams` (TDD): valid values; non-numeric, 0, negative, decimal and above-`MAX_PAGE` `page` → 1; empty or whitespace-only `name` → null; long `name` → trimmed to `MAX_SEARCH_LENGTH`; invalid or uppercase `status` → null; invalid `c` → null; `c1 === c2` → `c2` null; repeated parameter → first value; unknown parameters ignored.
+- `applyChange`, `toSearchParams` and `buildHref`: name, status and `clearFilters` changes go back to page 1; selection is kept; selecting the other slot's character changes nothing; selecting the already selected one deselects; one slot doesn't touch the other; defaults omitted.
+- `extractEpisodeIds`: valid URLs; malformed URL ignored; duplicates removed.
+- `toArray`: object → `[object]`; array → the same array.
+- `toCharacterSummary`: returns a new object with the 5 fields and without `episode`.
+- `resolveComparisonPair`: character error with one or two selections → `selection-error`; no selections → validation for both; one missing (not picked, absent from the array or `not-found`) → validation for that slot; both found → the pair, looked up by `id`.
+- `groupEpisodeIds`: groups the episode IDs of the two characters with `compareEpisodes`.
+- `episodeIdsToFetch`: sorted union of the three groups.
+- `buildComparisonMode`: episodes `error` or `not-found` → `episodes-error`; `ok` → `ready` with the names and each group's episodes in ID order; an episode missing from the response is skipped.
+- Schemas: a valid object parses; an unknown status fails; object or array → always an array.
+- `fetchJson`: valid 200 → `ok`; 404 → `not-found`; 500 → `error`; invalid body → `error`; timeout or network error → `error`.
+- `getCharacters`: builds the URL with the parameters present and omits the missing ones.
+- `getCharactersByIds` / `getEpisodesByIds`: empty `ids` → `ok` with `[]` without calling `fetch`; a single ID (object) → an array of one.
 
-Componentes:
+Components:
 
-- `CharacterCard`: muestra nombre, especie y status en texto; el nombre lleva `title` con el nombre completo; `aria-pressed` según selección; el clic llama a la selección; bloqueada → `disabled` y etiqueta `Selected in #X`.
-- `CharacterAvatar`: ante el evento `error` muestra el fallback y no la imagen.
-- `CharacterList`: una card por personaje; la elegida del slot está presionada; la elegida del otro slot está bloqueada; el clic navega con el href esperado; con la navegación pendiente, `aria-busy` y el clic no navega.
-- `SelectedCharacterBar`: estado vacío; muestra el elegido; `Clear selection` deselecciona y mueve el foco al título del panel (también desde "not found"); estado "not found"; estado de error con `Couldn't load the selected character.` y sin botón; con la navegación pendiente, el clic no navega y el foco queda en el botón.
-- `CharacterSearch`: label y placeholder; arranca con el `name` de la URL; con timers falsos, escribir varias letras dispara una sola navegación con `replace` y página 1, preservando el resto del estado; slot 2 usa `name2`; un `&` no inyecta parámetros; borrar el texto quita el parámetro; un cambio de la URL durante el debounce se preserva; un `name` externo reemplaza el texto; la navegación propia no pisa lo que se sigue escribiendo; desmontar cancela el debounce; montar con `page1=2` no navega; un `name` que llega desde la URL al montar (`?name1=rick&page1=2`) no navega; con la URL pasando a `?name1=rick&page1=3` (botón atrás), al vencer el debounce no navega.
-- `StatusFilter`: es un `radiogroup` con las 4 opciones en orden y la de la URL marcada (`All` sin `status`); elegir `Dead` navega con `push`, `status=dead` y página 1, preservando el resto del estado; `All` quita el parámetro; slot 2 usa `status2`; solo la opción marcada es tabulable; las flechas mueven el foco y eligen, con vuelta circular; con una navegación pendiente, elegir igual navega.
-- `Pagination`: sin "Previous" en la página 1; sin "Next" en la última; hrefs correctos preservando el resto del estado.
-- `EpisodeComparison`: mensaje con 0 selecciones; mensaje con 1; con 2, las tres secciones con contadores correctos; mensajes de vacío por sección; error de los personajes elegidos muestra `Couldn't load the selected characters. Try again.` con `Retry`; error de episodios muestra `Couldn't load episodes. Try again.` con `Retry`.
-- `ErrorState`: `Retry` llama a `router.refresh`.
-- `resolveSelectedCharacter`: sin selección → `none` (aunque el resultado sea `error`); `error`; `not-found`; `ok` con el `id` → `found` con el nombre; `ok` sin el `id` → `not-found`.
-- `CharacterResults`: lista y paginación; sin resultados con nombre y estado (texto y `Clear filters`); solo con nombre; solo con estado (`with status`, sin ` for`); sin filtros (sin link); página inexistente con `Go to page 1`; error con `Retry`.
-- `app/error.tsx`: muestra el mensaje y `Retry` llama a `retry`.
+- `CharacterCard`: shows name, species and status as text; the name has a `title` with the full name; `aria-pressed` according to selection; clicking calls the selection; locked → `disabled` and the `Selected in #X` label.
+- `CharacterAvatar`: on the `error` event shows the fallback and not the image.
+- `CharacterList`: one card per character; the slot's selection is pressed; the other slot's selection is locked; clicking navigates to the expected href; with a pending navigation, `aria-busy` and clicking doesn't navigate.
+- `SelectedCharacterBar`: empty state; shows the selection; `Clear selection` deselects and moves focus to the panel title (also from "not found"); "not found" state; error state with `Couldn't load the selected character.` and no button; with a pending navigation, clicking doesn't navigate and focus stays on the button.
+- `CharacterSearch`: label and placeholder; starts with the URL's `name`; with fake timers, typing several letters triggers a single navigation with `replace` and page 1, preserving the rest of the state; slot 2 uses `name2`; an `&` doesn't inject parameters; clearing the text removes the parameter; a URL change during the debounce is preserved; an external `name` replaces the text; its own navigation doesn't overwrite what's still being typed; unmounting cancels the debounce; mounting with `page1=2` doesn't navigate; a `name` arriving from the URL on mount (`?name1=rick&page1=2`) doesn't navigate; with the URL changing to `?name1=rick&page1=3` (back button), it doesn't navigate when the debounce fires.
+- `StatusFilter`: it is a `radiogroup` with the 4 options in order and the URL's option checked (`All` without `status`); picking `Dead` navigates with `push`, `status=dead` and page 1, preserving the rest of the state; `All` removes the parameter; slot 2 uses `status2`; only the checked option is tabbable; arrow keys move focus and select, wrapping around; with a pending navigation, picking still navigates.
+- `Pagination`: no "Previous" on page 1; no "Next" on the last page; correct hrefs preserving the rest of the state.
+- `EpisodeComparison`: message with 0 selections; message with 1; with 2, the three sections with correct counts; empty messages per section; the selected-characters error shows `Couldn't load the selected characters. Try again.` with `Retry`; the episodes error shows `Couldn't load episodes. Try again.` with `Retry`.
+- `ErrorState`: `Retry` calls `router.refresh`.
+- `resolveSelectedCharacter`: no selection → `none` (even if the result is `error`); `error`; `not-found`; `ok` with the `id` → `found` with the name; `ok` without the `id` → `not-found`.
+- `CharacterResults`: list and pagination; no results with name and status (text and `Clear filters`); name only; status only (`with status`, without ` for`); no filters (no link); nonexistent page with `Go to page 1`; error with `Retry`.
+- `app/error.tsx`: shows the message and `Retry` calls `retry`.
 
-No se testean con Jest los Server Components async (`page.tsx` y paneles); su lógica vive en funciones y componentes testeados. Los tests E2E quedan fuera de alcance (sección 2).
+The async Server Components (`page.tsx` and the panels) aren't tested with Jest; their logic lives in tested functions and components. E2E tests are out of scope (section 2).
 
 ## 17. Workflow
 
-- Ramas por PR, Conventional Commits, merge sin squash.
-- Una tarea = un commit.
-- En las tareas TDD hay dos commits: `test:` (tests en rojo) y después `feat:` (implementación).
-- CI (en cada push a `main` y en cada PR): `npm ci` → format check → lint → typecheck → tests con cobertura → build.
-- `main` protegida: solo se mergea con el CI en verde.
+- Branches per PR, Conventional Commits, non-squash merges.
+- One task = one commit.
+- TDD tasks have two commits: `test:` (failing tests) and then `feat:` (implementation).
+- CI (on every push to `main` and every PR): `npm ci` → format check → lint → typecheck → tests with coverage → build.
+- Protected `main`: merges only with green CI.
 
-## 18. Tareas
+## 18. Tasks
 
-Definición de terminado de cada tarea:
+Definition of done for each task:
 
-- Criterios de aceptación cumplidos.
-- `npm run lint`, `npm run typecheck` y `npm test` en verde.
-- Sin `any` ni código muerto; comentarios solo para un "por qué" no obvio, en una línea.
-- Textos de la UI iguales a la sección 13.
+- Acceptance criteria met.
+- `npm run lint`, `npm run typecheck` and `npm test` green.
+- No `any` or dead code; comments only for a non-obvious "why", on a single line.
+- UI copy matches section 13.
 
-### PR 0 · directo a `main`
+### PR 0 · straight to `main`
 
 T0.1 · Scaffold
 
-- `npx create-next-app@latest rick-and-morty-episode-matcher` con TypeScript, ESLint, Tailwind, `src/`, App Router y alias `@/*`.
-- Commit sin modificar nada: `chore: initial scaffold`.
+- `npx create-next-app@latest rick-and-morty-episode-matcher` with TypeScript, ESLint, Tailwind, `src/`, App Router and the `@/*` alias.
+- Commit without changing anything: `chore: initial scaffold`.
 
 ### PR 1 · `chore/project-setup`
 
-T1.1 · Documentación del proyecto
+T1.1 · Project documentation
 
-- Agregar `CLAUDE.md`, `docs/SPEC.md`, `docs/DECISIONS.md` y el `AGENTS.md` que generó `next dev`.
+- Add `CLAUDE.md`, `docs/SPEC.md`, `docs/DECISIONS.md` and the `AGENTS.md` generated by `next dev`.
 - Commit: `docs: add spec, decisions and agent guidelines`.
 
-T1.2 · Tooling base
+T1.2 · Base tooling
 
-- `.nvmrc` con la Node LTS vigente y `engines` en `package.json`.
-- `noUncheckedIndexedAccess: true` en `tsconfig.json`.
-- Prettier + `eslint-config-prettier`; script `format`.
-- Script `typecheck` (`next typegen && tsc --noEmit`).
-- Criterio: `npm run lint`, `npm run typecheck` y `npm run build` pasan.
+- `.nvmrc` with the current Node LTS and `engines` in `package.json`.
+- `noUncheckedIndexedAccess: true` in `tsconfig.json`.
+- Prettier + `eslint-config-prettier`; `format` script.
+- `typecheck` script (`next typegen && tsc --noEmit`).
+- Criterion: `npm run lint`, `npm run typecheck` and `npm run build` pass.
 
-T1.3 · Configuración de la app
+T1.3 · App configuration
 
-- Instalar Zod.
-- `next.config`: `images.remotePatterns` restringido a la API (verificar el path de `image` con un personaje real).
-- `layout.tsx`: `lang="en"` y metadata con el título de la sección 13.
-- Criterio: build OK.
+- Install Zod.
+- `next.config`: `images.remotePatterns` restricted to the API (verify the `image` path with a real character).
+- `layout.tsx`: `lang="en"` and metadata with the title from section 13.
+- Criterion: build OK.
 
 T1.4 · Testing
 
-- Jest + RTL + `user-event` + `jest-dom`, siguiendo la guía oficial de Next (`next/jest`).
-- Scripts `test`, `test:watch` y `test:coverage`.
-- Criterio: `npm test` corre (con `--passWithNoTests` hasta que existan tests).
+- Jest + RTL + `user-event` + `jest-dom`, following Next's official guide (`next/jest`).
+- `test`, `test:watch` and `test:coverage` scripts.
+- Criterion: `npm test` runs (with `--passWithNoTests` until tests exist).
 
 T1.5 · CI
 
-- Script `format:check` (`prettier --check .`).
-- `.github/workflows/ci.yml` con Node desde `.nvmrc`: `npm ci`, `format:check`, lint, typecheck, `test:coverage`, build.
-- Criterio: el workflow pasa en el PR.
+- `format:check` script (`prettier --check .`).
+- `.github/workflows/ci.yml` with Node from `.nvmrc`: `npm ci`, `format:check`, lint, typecheck, `test:coverage`, build.
+- Criterion: the workflow passes on the PR.
 
-Después del merge (manual): branch protection en `main` con el check del CI obligatorio y conexión del repo a Vercel.
+After merging (manual): branch protection on `main` with the CI check required, and connecting the repo to Vercel.
 
 ### PR 2 · `feat/domain-logic`
 
-T2.1 · Constantes (sección 6).
+T2.1 · Constants (section 6).
 
 T2.2 · `toArray` + tests.
 
-T2.3 · Schemas de personaje y episodio (sección 7) + tests.
+T2.3 · Character and episode schemas (section 7) + tests.
 
 T2.4 · `extractEpisodeIds` + tests.
 
-T2.5 · Tests de `compareEpisodes` (rojo)
+T2.5 · `compareEpisodes` tests (red)
 
-- Todos los casos de la sección 16.
-- Crear la función con su firma y una implementación vacía, para que compile: lint y typecheck en verde, solo fallan los tests nuevos.
-- Commit `test:` con los tests fallando.
+- Every case from section 16.
+- Create the function with its signature and an empty implementation so it compiles: lint and typecheck green, only the new tests fail.
+- `test:` commit with the failing tests.
 
-T2.6 · Implementación de `compareEpisodes` (verde → refactor)
+T2.6 · `compareEpisodes` implementation (green → refactor)
 
-- Sin modificar los tests de T2.5. Commit `feat:`.
+- Without changing the T2.5 tests. `feat:` commit.
 
-T2.7 · Tests de `parseSearchParams` (rojo)
+T2.7 · `parseSearchParams` tests (red)
 
-- Todos los casos de la sección 16.
-- Crear la función con su firma y una implementación vacía, para que compile: lint y typecheck en verde, solo fallan los tests nuevos.
-- Commit `test:` con los tests fallando.
+- Every case from section 16.
+- Create the function with its signature and an empty implementation so it compiles: lint and typecheck green, only the new tests fail.
+- `test:` commit with the failing tests.
 
-T2.8 · Implementación de `parseSearchParams` con Zod
+T2.8 · `parseSearchParams` implementation with Zod
 
-- Sin modificar los tests de T2.7. Commit `feat:`.
+- Without changing the T2.7 tests. `feat:` commit.
 
-T2.9 · `applyChange`, `toSearchParams` y `buildHref` + tests.
+T2.9 · `applyChange`, `toSearchParams` and `buildHref` + tests.
 
 ### PR 3 · `feat/api-layer`
 
-T3.1 · Verificación de la API (sin código)
+T3.1 · API verification (no code)
 
-- Con curl, confirmar: código y body de una búsqueda sin resultados, de una página fuera de rango, de un ID inexistente solo y de una lista de IDs con uno inexistente.
-- Si algo difiere de la sección 5, se actualiza el SPEC antes de seguir.
+- With curl, confirm the status code and body of: a search with no results, an out-of-range page, a single nonexistent ID and a list of IDs with one nonexistent.
+- If anything differs from section 5, update the SPEC before moving on.
 
-T3.2 · `fetchJson` y `ApiResult` + tests.
+T3.2 · `fetchJson` and `ApiResult` + tests.
 
 T3.3 · `getCharacters` + tests.
 
-T3.4 · `getCharactersByIds` y `getEpisodesByIds` + tests.
+T3.4 · `getCharactersByIds` and `getEpisodesByIds` + tests.
 
 ### PR 4 · `feat/character-lists`
 
-T4.1 · Tema y componentes base
+T4.1 · Theme and base components
 
-- Tokens de la sección 14.
-- `EmptyState`, `ErrorState` (+ test), `PortalBackground` y `Skeleton`.
+- Tokens from section 14.
+- `EmptyState`, `ErrorState` (+ test), `PortalBackground` and `Skeleton`.
 
 T4.2 · `useUrlState`.
 
@@ -649,28 +649,28 @@ T4.3 · `CharacterCard` + tests.
 
 T4.4 · `SelectedCharacterBar` + tests.
 
-T4.5 · `CharacterList` y `Pagination` + tests de `Pagination`.
+T4.5 · `CharacterList` and `Pagination` + `Pagination` tests.
 
-T4.6 · Composición
+T4.6 · Composition
 
-- `CharacterPanel`, `page.tsx` con `Suspense` por panel, `loading.tsx` y `error.tsx`.
-- Estados de la lista: sin resultados, página inexistente y error.
-- Criterio: navegar páginas, seleccionar, deseleccionar y bloqueo cruzado funcionan, y la URL refleja todo.
+- `CharacterPanel`, `page.tsx` with a `Suspense` per panel, `loading.tsx` and `error.tsx`.
+- List states: no results, nonexistent page and error.
+- Criterion: paginating, selecting, deselecting and cross-locking work, and the URL reflects everything.
 
 ### PR 5 · `feat/episode-comparison`
 
-T5.1 · `EpisodeRow` y `EpisodeSection`.
+T5.1 · `EpisodeRow` and `EpisodeSection`.
 
 T5.2 · `EpisodeComparison` + tests.
 
-- `EpisodeSection` y `EpisodeRow` no tienen tests propios: los de `EpisodeComparison` cubren, en cada una de las tres secciones, el contador del título (buscando la sección por rol `region` con el título completo, lo que también valida el `aria-labelledby`) y el mensaje de vacío.
+- `EpisodeSection` and `EpisodeRow` have no tests of their own: the `EpisodeComparison` tests cover, in each of the three sections, the title's count (finding the section by the `region` role with the full title, which also validates the `aria-labelledby`) and the empty message.
 
-T5.3 · `EpisodeComparisonPanel` integrado en `page.tsx`
+T5.3 · `EpisodeComparisonPanel` integrated into `page.tsx`
 
-- Un solo request para la unión de episodios.
-- Estado de error con `Retry`.
-- El panel no decide nada por su cuenta: la derivación del `ComparisonMode` (con la prioridad de §11: error de personajes, después validación, después error de episodios y después `ready`) y el armado de `onlyA`/`shared`/`onlyB` a partir de los IDs de `compareEpisodes` van en funciones puras con tests, igual que `resolveSelectedCharacter`.
-- Criterio: con Rick (1) y Morty (2) las columnas "Only" muestran su mensaje de vacío y "Shared" lista todos sus episodios.
+- A single request for the union of episodes.
+- Error state with `Retry`.
+- The panel decides nothing on its own: deriving the `ComparisonMode` (with the §11 priority: character error, then validation, then episodes error and then `ready`) and building `onlyA`/`shared`/`onlyB` from the `compareEpisodes` IDs go in pure, tested functions, like `resolveSelectedCharacter`.
+- Criterion: with Rick (1) and Morty (2) the "Only" columns show their empty message and "Shared" lists all of their episodes.
 
 ### PR 6 · `feat/filters`
 
@@ -678,40 +678,40 @@ T6.1 · `CharacterSearch` + tests.
 
 T6.2 · `StatusFilter` + tests.
 
-T6.3 · Integración en `CharacterPanel`
+T6.3 · Integration into `CharacterPanel`
 
-- Barra de filtros responsive.
-- `Clear filters` en el estado sin resultados.
-- Criterio: buscar y filtrar vuelve a la página 1 y mantiene la selección.
+- Responsive filter bar.
+- `Clear filters` in the no-results state.
+- Criterion: searching and filtering go back to page 1 and keep the selection.
 
 ### PR 7 · `docs/readme-and-polish`
 
-T7.1 · Pasada de accesibilidad y responsive
+T7.1 · Accessibility and responsive pass
 
-- Navegación completa con teclado.
-- Foco visible.
-- Contraste validado con una herramienta.
-- Revisión en 375px, 768px y 1280px.
-- `prefers-reduced-motion` respetado.
-- Foco al título del panel después de `Clear selection` (§12).
-- Placeholder de la paginación en `CharacterResultsSkeleton` (§12). Criterio: el `top` del panel 2 (mobile) y de la comparación (`md` y `xl`) es el mismo durante la carga y después.
+- Full keyboard navigation.
+- Visible focus.
+- Contrast validated with a tool.
+- Review at 375px, 768px and 1280px.
+- `prefers-reduced-motion` respected.
+- Focus to the panel title after `Clear selection` (§12).
+- Pagination placeholder in `CharacterResultsSkeleton` (§12). Criterion: the `top` of panel 2 (mobile) and of the comparison (`md` and `xl`) is the same while loading and after.
 
-T7.2 · README en castellano, con esta estructura:
+T7.2 · README in English, with this structure:
 
-1. Título, una línea con qué hace, link al deploy y badge del CI.
-2. Captura o GIF (desktop y mobile).
-3. Cómo correrlo: requisitos y comandos (`npm install`, `npm run dev`, `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`).
-4. Funcionalidades: checklist de la consigna punto por punto, más los extras.
-5. Interpretación de la consigna: A − B, A ∩ B, B − A, y la decisión sobre el "+".
-6. Decisiones técnicas: tabla corta (decisión · por qué · alternativa descartada), con link a `docs/DECISIONS.md`.
-7. Estructura del proyecto: árbol resumido.
-8. Testing: qué se testea, por qué y cómo ver la cobertura.
-9. Proceso: SDD con IA, `docs/SPEC.md`, `CLAUDE.md`, revisión por tarea, TDD, ramas, PRs y CI.
-10. Roadmap: los puntos de "Fuera de alcance" de la sección 2.
-11. Autor.
+1. Title, a one-line description, deploy link and CI badge.
+2. Screenshot or GIF (desktop and mobile).
+3. Getting started: requirements and commands (`npm install`, `npm run dev`, `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`).
+4. Features: checklist of the core features, plus the extras.
+5. How the comparison works: A − B, A ∩ B, B − A, and why it is limited to two characters.
+6. Technical decisions: short table (decision · why · discarded alternative), with a link to `docs/DECISIONS.md`.
+7. Project structure: summarized tree.
+8. Testing: what is tested, why and how to see coverage.
+9. Process: SDD with AI, `docs/SPEC.md`, `CLAUDE.md`, per-task review, TDD, branches, PRs and CI.
+10. Roadmap: the "Out of scope" items from section 2.
+11. Author.
 
-T7.3 · Revisión final
+T7.3 · Final review
 
-- Textos contra la sección 13.
-- Sin código muerto ni comentarios innecesarios.
-- CI en verde y deploy funcionando.
+- Copy checked against section 13.
+- No dead code or unnecessary comments.
+- CI green and deploy working.

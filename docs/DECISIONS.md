@@ -1,274 +1,273 @@
-# Decisiones técnicas
+# Technical decisions
 
-Registro de decisiones de arquitectura (ADR) del proyecto. Cada una tiene su contexto, la decisión, las alternativas descartadas y sus consecuencias.
+Architecture decision records (ADRs) for the project. Each one covers the context, the decision, the discarded alternatives and the consequences.
 
-## Índice
+## Index
 
-1. [Interpretación de la consigna](#adr-001--interpretación-de-la-consigna)
-2. [El "+" del wireframe](#adr-002--el--del-wireframe)
+1. [Comparison semantics](#adr-001--comparison-semantics)
+2. [Comparing more than two characters](#adr-002--comparing-more-than-two-characters)
 3. [App Router](#adr-003--app-router)
-4. [Data fetching en el server con el estado en la URL](#adr-004--data-fetching-en-el-server-con-el-estado-en-la-url)
-5. [Uso mínimo de la API](#adr-005--uso-mínimo-de-la-api)
-6. [Estado en la URL](#adr-006--estado-en-la-url)
-7. [Validación con Zod y seguridad](#adr-007--validación-con-zod-y-seguridad)
-8. [Manejo de errores](#adr-008--manejo-de-errores)
-9. [Estructura por feature](#adr-009--estructura-por-feature)
+4. [Server-side data fetching with state in the URL](#adr-004--server-side-data-fetching-with-state-in-the-url)
+5. [Minimal API usage](#adr-005--minimal-api-usage)
+6. [State in the URL](#adr-006--state-in-the-url)
+7. [Validation with Zod and security](#adr-007--validation-with-zod-and-security)
+8. [Error handling](#adr-008--error-handling)
+9. [Feature-based structure](#adr-009--feature-based-structure)
 10. [Tailwind CSS](#adr-010--tailwind-css)
-11. [Selección y paginación](#adr-011--selección-y-paginación)
-12. [Filtros: estado sí, especie no](#adr-012--filtros-estado-sí-especie-no)
-13. [Testing: Jest, comportamiento y TDD](#adr-013--testing-jest-comportamiento-y-tdd)
-14. [Accesibilidad](#adr-014--accesibilidad)
-15. [Tema visual](#adr-015--tema-visual)
-16. [Idioma](#adr-016--idioma)
-17. [Workflow: Git, CI y deploy](#adr-017--workflow-git-ci-y-deploy)
-18. [Proceso: Spec-Driven Development con IA](#adr-018--proceso-spec-driven-development-con-ia)
+11. [Selection and pagination](#adr-011--selection-and-pagination)
+12. [Filters: status yes, species no](#adr-012--filters-status-yes-species-no)
+13. [Testing: Jest, behavior and TDD](#adr-013--testing-jest-behavior-and-tdd)
+14. [Accessibility](#adr-014--accessibility)
+15. [Visual theme](#adr-015--visual-theme)
+16. [Language](#adr-016--language)
+17. [Workflow: Git, CI and deploy](#adr-017--workflow-git-ci-and-deploy)
+18. [Process: Spec-Driven Development with AI](#adr-018--process-spec-driven-development-with-ai)
 
 ---
 
-## ADR-001 · Interpretación de la consigna
+## ADR-001 · Comparison semantics
 
-**Contexto.** La consigna pide tres secciones: "Character #1 - Only Episodes", "Shared Episodes" y "Character #2 - Only Episodes", y aclara que en las primeras deben listarse únicamente los episodios donde aparece solo el personaje de esa sección.
+**Context.** The page shows three sections: "Character #1 - Only Episodes", "Shared Episodes" and "Character #2 - Only Episodes". The "Only" sections must list just the episodes where that section's character appears without the other one.
 
-**Decisión.** Las tres secciones son conjuntos excluyentes, como un diagrama de Venn. Con A y B como los episodios de cada personaje: Only #1 = A − B, Shared = A ∩ B, Only #2 = B − A.
+**Decision.** The three sections are mutually exclusive sets, like a Venn diagram. With A and B as each character's episodes: Only #1 = A − B, Shared = A ∩ B, Only #2 = B − A.
 
-**Alternativas descartadas.** Que "Only #1" liste todos los episodios de #1: los compartidos se repetirían en las tres columnas y las palabras "only" y "solo" no tendrían sentido.
+**Discarded alternatives.** Having "Only #1" list every episode of #1: shared episodes would be repeated across the three columns and the word "only" would lose its meaning.
 
-**Consecuencias.**
+**Consequences.**
 
-- La lógica vive en una función pura (`compareEpisodes`) desarrollada con TDD: los tests documentan la interpretación y cambiar el criterio sería un cambio de una línea.
-- La UI deja clara la interpretación con subtítulos del tipo "Episodes with Rick but not Morty".
-- Un caso que aparece: Rick y Morty comparten todos sus episodios, así que sus columnas "Only" quedan vacías y muestran un mensaje propio.
+- The logic lives in a pure function (`compareEpisodes`) built with TDD: the tests document the semantics, and changing the criterion would be a one-line change.
+- The UI makes the semantics explicit with subtitles like "Episodes with Rick but not Morty".
+- An edge case that shows up: Rick and Morty share all of their episodes, so their "Only" columns are empty and show a dedicated message.
 
-## ADR-002 · El "+" del wireframe
+## ADR-002 · Comparing more than two characters
 
-**Contexto.** El wireframe muestra un botón "+" entre las dos listas que la consigna no menciona.
+**Context.** A "+" button between the two lists, to add more characters to the comparison, was considered.
 
-**Decisión.** No se implementa. Queda en el roadmap como "comparar N personajes".
+**Decision.** Not implemented. It stays on the roadmap as "compare N characters".
 
-**Alternativas descartadas.**
+**Discarded alternatives.**
 
-- Implementarlo: la consigna define tres secciones para dos personajes. Con N personajes la comparación pasa a tener 2^N − 1 grupos y no entra en tres columnas.
-- Un botón deshabilitado con "próximamente": se percibe como algo sin terminar.
+- Implementing it: the three sections are designed for two characters. With N characters the comparison has 2^N − 1 groups and no longer fits in three columns.
+- A disabled button labeled "coming soon": it reads as something unfinished.
 
-**Consecuencias.** Para la versión con N personajes, el diseño sería calcular, para cada episodio, qué subconjunto de los personajes elegidos aparece, agrupar por esa clave y presentar el resultado como matriz o con filtros ("con A y C, sin B").
+**Consequences.** For the N-character version, the design would be to compute, for each episode, which subset of the selected characters appears in it, group by that key and present the result as a matrix or with filters ("with A and C, without B").
 
 ## ADR-003 · App Router
 
-**Contexto.** Next.js ofrece App Router y Pages Router.
+**Context.** Next.js offers the App Router and the Pages Router.
 
-**Decisión.** App Router.
+**Decision.** App Router.
 
-**Alternativas descartadas.** Pages Router: sigue soportado, pero es el modelo anterior.
+**Discarded alternatives.** Pages Router: still supported, but it is the previous model.
 
-**Consecuencias.**
+**Consequences.**
 
-- Server Components: la primera carga llega con datos, sin spinner inicial.
-- `loading.tsx`, `error.tsx` y `Suspense` resuelven los estados de carga y error.
-- Hay que separar con criterio server y client: `"use client"` solo en componentes con interacción.
+- Server Components: the first load arrives with data, with no initial spinner.
+- `loading.tsx`, `error.tsx` and `Suspense` handle the loading and error states.
+- Server and client code must be split deliberately: `"use client"` only in interactive components.
 
-## ADR-004 · Data fetching en el server con el estado en la URL
+## ADR-004 · Server-side data fetching with state in the URL
 
-**Contexto.** Los datos de la API son de solo lectura y casi estáticos, y el estado de la app (páginas, filtros y selección) vive en la URL (ADR-006).
+**Context.** The API data is read-only and almost static, and the app state (pages, filters and selection) lives in the URL (ADR-006).
 
-**Decisión.** Los Server Components leen `searchParams` y hacen los requests. Los fetch se cachean con `revalidate` de un día.
+**Decision.** Server Components read `searchParams` and make the requests. Fetches are cached with a one-day `revalidate`.
 
-**Alternativas descartadas.** React Query en el cliente: sus fortalezas (mutaciones, invalidación, refetch en segundo plano) no se usan acá. Además obligaría a sincronizar la URL con las query keys y, para tener la primera carga con datos, a hacer prefetch en el server e hidratar.
+**Discarded alternatives.** React Query on the client: its strengths (mutations, invalidation, background refetching) aren't used here. It would also require syncing the URL with the query keys and, to get a first load with data, prefetching on the server and hydrating.
 
-**Consecuencias.**
+**Consequences.**
 
-- Una sola fuente de verdad (la URL), menos JavaScript en el cliente y una dependencia menos.
-- Cada interacción es un viaje al server. Se mitiga con el caché de los fetch, `Suspense` por panel y `useTransition` para el estado pendiente.
-- Los Server Components async no se testean con Jest, así que la lógica se mantiene en funciones puras y componentes testeables.
-- Si la app tuviera mutaciones, datos muy cambiantes o mucha interacción en el cliente, React Query sería la opción.
-- Cache Components (Next 16) queda desactivado. Ese modelo pide `"use cache"` y `Suspense` alrededor de todo dato dinámico; para datos casi estáticos y una sola página, el caché clásico de `fetch` con `revalidate` alcanza y es más simple de explicar.
+- A single source of truth (the URL), less JavaScript on the client and one dependency fewer.
+- Every interaction is a round trip to the server. This is mitigated by the fetch cache, a `Suspense` boundary per panel and `useTransition` for the pending state.
+- Async Server Components can't be tested with Jest, so the logic stays in pure functions and testable components.
+- If the app had mutations, fast-changing data or heavy client-side interaction, React Query would be the choice.
+- Cache Components (Next 16) stays disabled. That model requires `"use cache"` and `Suspense` around all dynamic data; for almost static data and a single page, the classic `fetch` cache with `revalidate` is enough and simpler to explain.
 
-## ADR-005 · Uso mínimo de la API
+## ADR-005 · Minimal API usage
 
-**Contexto.** La consigna pide respetar los requests, y la API permite pedir varios recursos por ID en una sola llamada.
+**Context.** The app should keep requests to a minimum, and the API can return several resources by ID in a single call.
 
-**Decisión.** Como máximo cuatro requests por render, todos cacheados:
+**Decision.** At most four requests per render, all cached:
 
-1. Página de la lista #1.
-2. Página de la lista #2.
-3. Los dos personajes elegidos juntos (`/character/1,2`), porque pueden no estar en la página visible.
-4. Solo los episodios necesarios, en una sola llamada (`/episode/1,5,8`).
+1. The page of list #1.
+2. The page of list #2.
+3. Both selected characters together (`/character/1,2`), because they may not be on the visible page.
+4. Only the episodes needed, in a single call (`/episode/1,5,8`).
 
-**Alternativas descartadas.** Traer todos los episodios y filtrar en el cliente.
+**Discarded alternatives.** Fetching every episode and filtering on the client.
 
-**Consecuencias.**
+**Consequences.**
 
-- Los conjuntos se calculan con los IDs que vienen en cada personaje; los episodios solo se piden para mostrarlos.
-- La API devuelve un objeto cuando se pide un solo ID y un array cuando se piden varios. Se normaliza con `toArray` dentro del schema, y está cubierto por tests.
+- The sets are computed from the episode IDs included in each character; episodes are only fetched to display them.
+- The API returns an object when a single ID is requested and an array when several are. This is normalized with `toArray` inside the schema and covered by tests.
 
-## ADR-006 · Estado en la URL
+## ADR-006 · State in the URL
 
-**Contexto.** Página, búsqueda, filtro de estado y selección de cada lista.
+**Context.** Page, search, status filter and selection for each list.
 
-**Decisión.** Todo vive en la URL: `page1/2`, `name1/2`, `status1/2`, `c1/2`.
+**Decision.** Everything lives in the URL: `page1/2`, `name1/2`, `status1/2`, `c1/2`.
 
-**Alternativas descartadas.** Estado local o global en el cliente: se pierde al refrescar y no se puede compartir.
+**Discarded alternatives.** Local or global client state: it is lost on refresh and can't be shared.
 
-**Consecuencias.**
+**Consequences.**
 
-- El link se puede compartir, el estado sobrevive al refresh y el botón atrás funciona.
-- La búsqueda navega con `replace` (cada tecla no agrega historial). Paginar, filtrar y seleccionar navegan con `push` (atrás deshace la última acción).
-- Los valores inválidos se corrigen en silencio y nunca rompen la app (ADR-007).
+- The link can be shared, the state survives a refresh and the back button works.
+- Search navigates with `replace` (keystrokes don't add history entries). Paginating, filtering and selecting navigate with `push` (back undoes the last action).
+- Invalid values are silently corrected and never break the app (ADR-007).
 
-## ADR-007 · Validación con Zod y seguridad
+## ADR-007 · Validation with Zod and security
 
-**Contexto.** La URL y la API son fronteras de confianza: TypeScript valida en compilación, pero no en runtime.
+**Context.** The URL and the API are trust boundaries: TypeScript checks types at compile time, but not at runtime.
 
-**Decisión.** Zod para los `searchParams` y para las respuestas de la API. Los tipos se infieren de los schemas.
+**Decision.** Zod for the `searchParams` and for the API responses. Types are inferred from the schemas.
 
-**Alternativas descartadas.** Validación manual con regex y type guards: no suma dependencias, pero es más código propio para mantener y testear.
+**Discarded alternatives.** Manual validation with regexes and type guards: no extra dependency, but more in-house code to maintain and test.
 
-**Consecuencias.**
+**Consequences.**
 
-- XSS: React escapa el texto. Nunca se usa `dangerouslySetInnerHTML`.
-- IDs y páginas solo se aceptan como enteros positivos con tope, y el status solo como enum. Esto evita manipular las URLs que la app arma hacia la API.
-- La URL base es una constante y los query params se arman con `URLSearchParams` (evita SSRF y concatenaciones inseguras).
-- La búsqueda tiene un largo máximo.
-- `next/image` solo acepta imágenes del dominio de la API, para que el optimizador no funcione como proxy abierto.
-- Headers de seguridad (CSP) quedan en el roadmap.
+- XSS: React escapes text. `dangerouslySetInnerHTML` is never used.
+- IDs and pages are only accepted as capped positive integers, and status only as an enum. This prevents tampering with the URLs the app builds for the API.
+- The base URL is a constant and query params are built with `URLSearchParams` (prevents SSRF and unsafe concatenation).
+- Search has a maximum length.
+- `next/image` only accepts images from the API's domain, so the optimizer can't be used as an open proxy.
+- Security headers (CSP) are on the roadmap.
 
-## ADR-008 · Manejo de errores
+## ADR-008 · Error handling
 
-**Contexto.** No todo lo que "sale mal" es un error, y una falla parcial no debería tirar abajo toda la pantalla.
+**Context.** Not everything that "goes wrong" is an error, and a partial failure shouldn't take down the whole screen.
 
-**Decisión.**
+**Decision.**
 
-- La capa HTTP devuelve un resultado tipado: `ok`, `not-found` o `error`. Los componentes ven estados, no códigos HTTP.
-- `not-found` se interpreta según el contexto: sin resultados para los filtros (página 1), página inexistente (página mayor a 1) o personaje no encontrado.
-- Los errores recuperables (API caída, timeout, 5xx o respuesta inválida) no lanzan excepciones: cada panel renderiza su propio estado de error con "Retry". Así, si falla una lista, la otra y la comparación siguen funcionando.
-- Solo los errores inesperados llegan a `app/error.tsx`.
-- Timeout de 8 segundos por request.
+- The HTTP layer returns a typed result: `ok`, `not-found` or `error`. Components see states, not HTTP codes.
+- `not-found` is interpreted by context: no results for the filters (page 1), nonexistent page (page above 1) or character not found.
+- Recoverable errors (API down, timeout, 5xx or invalid response) don't throw: each panel renders its own error state with "Retry". If one list fails, the other one and the comparison keep working.
+- Only unexpected errors reach `app/error.tsx`.
+- 8-second timeout per request.
 
-**Alternativas descartadas.**
+**Discarded alternatives.**
 
-- Lanzar excepciones y depender de `error.tsx`: es por segmento de ruta, no por sección, y una falla tiraría toda la página.
-- Reintento automático: con el botón manual alcanza.
+- Throwing and relying on `error.tsx`: it works per route segment, not per section, so one failure would take down the whole page.
+- Automatic retries: the manual button is enough.
 
-**Consecuencias.** `ErrorState` reintenta con `router.refresh()` dentro de `startTransition`. `app/error.tsx` usa la prop `retry()` de Next 16.3+, que vuelve a pedir los datos; `reset()` no lo hace.
+**Consequences.** `ErrorState` retries with `router.refresh()` inside `startTransition`. `app/error.tsx` uses the `retry()` prop from Next 16.3+, which refetches the data; `reset()` doesn't.
 
-## ADR-009 · Estructura por feature
+## ADR-009 · Feature-based structure
 
-**Contexto.** Organizar el código para que sea legible y escale.
+**Context.** Organizing the code so it is readable and scales.
 
-**Decisión.** Carpetas por dominio (`features/characters`, `features/episodes`), cada una con su `api/`, `components/`, `schemas/` y `lib/`. Lo compartido por dos features o más va a `shared/`.
+**Decision.** One folder per domain (`features/characters`, `features/episodes`), each with its own `api/`, `components/`, `schemas/` and `lib/`. Anything used by two or more features goes in `shared/`.
 
-**Alternativas descartadas.** Por tipo de archivo (`components/`, `hooks/`, `utils/`): mezcla dominios y escala peor.
+**Discarded alternatives.** By file type (`components/`, `hooks/`, `utils/`): it mixes domains and scales worse.
 
-**Consecuencias.** Alta cohesión, y sumar un dominio nuevo (por ejemplo, ubicaciones) es una carpeta nueva. Los tests viven al lado de cada archivo.
+**Consequences.** High cohesion, and adding a new domain (for example, locations) means adding a folder. Tests live next to the file they test.
 
 ## ADR-010 · Tailwind CSS
 
-**Decisión.** Tailwind, con los colores definidos una sola vez como tokens del tema.
+**Decision.** Tailwind, with colors defined once as theme tokens.
 
-**Alternativas descartadas.** CSS Modules: cero dependencias y CSS puro, pero más lento de escribir y con media queries manuales.
+**Discarded alternatives.** CSS Modules: zero dependencies and plain CSS, but slower to write and with manual media queries.
 
-**Consecuencias.** Responsive inline, consistencia visual y sin CSS muerto. El JSX queda con más clases, y eso se compensa con componentes chicos.
+**Consequences.** Inline responsive styles, visual consistency and no dead CSS. The JSX carries more classes, which is offset by keeping components small.
 
-## ADR-011 · Selección y paginación
+## ADR-011 · Selection and pagination
 
-**Decisión.**
+**Decision.**
 
-- La selección es independiente de la página y de los filtros: se mantiene al navegar.
-- Una barra arriba de cada lista muestra al elegido aunque no esté en la página visible, y permite quitarlo.
-- Se deselecciona con un segundo clic en la card o desde la barra.
-- Bloqueo cruzado: el personaje elegido en un lado aparece deshabilitado en el otro, con la etiqueta "Selected in #X".
-- La API devuelve 20 personajes por página y no permite cambiarlo. Se muestran en un contenedor de altura fija con scroll interno, para que las secciones de episodios queden a la vista.
-- La paginación usa links (`<Link>`), no botones: es navegación, funciona sin JavaScript y permite abrir en otra pestaña.
+- Selection is independent of the page and the filters: it persists while navigating.
+- A bar above each list shows the selected character even when it isn't on the visible page, and lets you clear it.
+- Clicking the card again or using the bar deselects it.
+- Cross-locking: the character selected on one side appears disabled on the other, labeled "Selected in #X".
+- The API returns 20 characters per page and doesn't allow changing that. They are shown in a fixed-height container with internal scroll, so the episode sections stay in view.
+- Pagination uses links (`<Link>`), not buttons: it is navigation, it works without JavaScript and pages can be opened in a new tab.
 
-**Alternativas descartadas.** Partir cada página de 20 en páginas más chicas del lado del cliente: obliga a mapear páginas propias contra las de la API, y es complejidad sin beneficio real.
+**Discarded alternatives.** Splitting each page of 20 into smaller client-side pages: it requires mapping custom pages onto the API's, which is complexity without real benefit.
 
-## ADR-012 · Filtros: estado sí, especie no
+## ADR-012 · Filters: status yes, species no
 
-**Decisión.**
+**Decision.**
 
-- Filtro por estado (All / Alive / Dead / Unknown) en cada lista. La API lo resuelve con el parámetro `status` en el mismo request. Es un control segmentado accesible como `radiogroup`, no un switch, porque un switch es para dos estados.
-- Sin filtro por especie.
+- A status filter (All / Alive / Dead / Unknown) on each list. The API handles it with the `status` parameter in the same request. It is a segmented control exposed as a `radiogroup`, not a switch, because a switch is for two states.
+- No species filter.
 
-**Alternativas descartadas.** Filtro por especie: la API lo acepta como texto libre, pero no expone el listado de especies. Un selector exigiría traer todos los personajes, un campo libre es mala UX y una lista hardcodeada queda desactualizada. Queda en el roadmap.
+**Discarded alternatives.** A species filter: the API accepts it as free text but doesn't expose the list of species. A dropdown would require fetching every character, a free-text field is poor UX and a hardcoded list goes stale. It stays on the roadmap.
 
-## ADR-013 · Testing: Jest, comportamiento y TDD
+## ADR-013 · Testing: Jest, behavior and TDD
 
-**Decisión.**
+**Decision.**
 
-- Jest + React Testing Library, con el setup oficial de Next.
-- Tests de comportamiento y sin snapshots.
-- Queries por rol, label y texto; `data-testid` solo como último recurso.
-- TDD en la lógica crítica: `compareEpisodes` y `parseSearchParams`. Primero los tests en rojo y después la implementación; el historial de commits lo refleja.
-- Mocks con `jest.fn()` para `fetch` y la navegación.
+- Jest + React Testing Library, with the official Next setup.
+- Behavior tests, no snapshots.
+- Queries by role, label and text; `data-testid` only as a last resort.
+- TDD for the critical logic: `compareEpisodes` and `parseSearchParams`. Failing tests first, then the implementation; the commit history shows it.
+- Mocks with `jest.fn()` for `fetch` and navigation.
 
-**Alternativas descartadas.**
+**Discarded alternatives.**
 
-- Vitest: más rápido y con TS/ESM nativo, pero la mejora es marginal en este proyecto.
-- MSW: con la capa HTTP devolviendo estados tipados no hace falta.
-- Un porcentaje mínimo de cobertura como meta: empuja a escribir tests vacíos. La cobertura se reporta en el CI.
+- Vitest: faster and with native TS/ESM, but the gain is marginal for this project.
+- MSW: not needed, since the HTTP layer returns typed states.
+- A minimum coverage percentage as a target: it encourages writing empty tests. Coverage is reported in CI.
 
-**Consecuencias.**
+**Consequences.**
 
-- Buscar por rol valida la accesibilidad de paso y los tests no se rompen con refactors internos.
-- Los Server Components async no se testean con Jest: su lógica vive en funciones puras y componentes testeados.
-- Tests E2E con Playwright: quedan como mejora. Cubrirían la integración completa, pero llevan entre 1 y 2 horas (setup, tests y CI) y exceden el tamaño esperado del challenge. Además, como los fetch se hacen en el server, Playwright no puede mockearlos: los tests irían contra la API real, con datos estables y en un job de CI separado.
+- Querying by role validates accessibility along the way, and tests don't break with internal refactors.
+- Async Server Components can't be tested with Jest: their logic lives in tested pure functions and components.
+- E2E tests with Playwright: left as an improvement. They would cover the full integration, but take 1 to 2 hours (setup, tests and CI), which exceeds the project's scope. Also, since the fetches run on the server, Playwright can't mock them: the tests would hit the real API, with stable data and in a separate CI job.
 
-## ADR-014 · Accesibilidad
+## ADR-014 · Accessibility
 
-**Decisión.**
+**Decision.**
 
-- HTML semántico: botones para acciones y links para navegación.
-- Cards como `<button>` con `aria-pressed`.
-- Secciones con `aria-labelledby`.
-- `id` solo cuando el HTML los necesita y siempre generados con `useId`: hay dos listas con los mismos componentes, y un `id` fijo quedaría duplicado.
-- Foco visible.
-- El status siempre con texto además del color.
-- Contraste WCAG AA.
-- Animaciones que respetan `prefers-reduced-motion`.
+- Semantic HTML: buttons for actions and links for navigation.
+- Cards as `<button>` with `aria-pressed`.
+- Sections with `aria-labelledby`.
+- `id` attributes only when the HTML needs them, always generated with `useId`: there are two lists built from the same components, and a fixed `id` would be duplicated.
+- Visible focus.
+- Status always shown as text, not just color.
+- WCAG AA contrast.
+- Animations that respect `prefers-reduced-motion`.
 
-## ADR-015 · Tema visual
+## ADR-015 · Visual theme
 
-**Decisión.** Tema oscuro único con la estética de la serie: base "espacio", verde portal como color primario, y celeste y amarillo como acentos (referencia: paleta "rick and morty" de colorswall). Los colores de status van separados de los de marca, para que "Alive" no se confunda con el verde primario. Los estados vacíos usan un portal hecho en CSS. El header toma la estética de la serie con una fuente display de Google Fonts (Luckiest Guy) y un glow en el verde primario, sin el logo oficial, su tipografía ni assets con copyright. Los títulos de sección y el subtítulo del header usan otra fuente display de Google Fonts (Lilita One): se lee bien en títulos largos con contador, como "Characters #1 & #2 - Shared Episodes (39)", y se diferencia del título del header.
+**Decision.** A single dark theme with the show's look: a "space" base, portal green as the primary color, and light blue and yellow as accents (reference: colorswall's "rick and morty" palette). Status colors are kept separate from brand colors, so "Alive" isn't confused with the primary green. Empty states use a CSS-only portal. The header takes on the show's look with a Google Fonts display font (Luckiest Guy) and a glow in the primary green, without the official logo, its typeface or copyrighted assets. Section titles and the header subtitle use another Google Fonts display font (Lilita One): it reads well in long titles with a counter, such as "Characters #1 & #2 - Shared Episodes (39)", and stands apart from the header title.
 
-**Alternativas descartadas.**
+**Discarded alternatives.**
 
-- Usar el logo de la serie: es una marca registrada.
-- Luckiest Guy también en los títulos de sección: no suma descarga (Lilita One agrega ~10 KB), pero todas sus letras son mayúsculas y se ve más grande al mismo tamaño. Además, con `tracking-wide` el título de los episodios compartidos pasa a dos líneas a 1280px, y sin tracking entra con solo 6px de margen.
-- Toggle claro/oscuro: queda en el roadmap.
+- Using the show's logo: it is a registered trademark.
+- Luckiest Guy for the section titles too: it adds no download (Lilita One adds ~10 KB), but it is all caps and looks bigger at the same size. Also, with `tracking-wide` the shared-episodes title wraps to two lines at 1280px, and without tracking it fits with only 6px to spare.
+- Light/dark toggle: on the roadmap.
 
-## ADR-016 · Idioma
+## ADR-016 · Language
 
-**Decisión.**
+**Decision.**
 
-- UI, código y commits en inglés: coincide con el wireframe y con los datos de la API, y evita mezclar idiomas en pantalla.
-- README y documentación en castellano.
+Everything in English: UI, code, commits and documentation (README, SPEC, this record and `CLAUDE.md`). It matches the API data and avoids mixing languages.
 
-## ADR-017 · Workflow: Git, CI y deploy
+## ADR-017 · Workflow: Git, CI and deploy
 
-**Decisión.**
+**Decision.**
 
-- npm: no requiere herramientas extra para correr el proyecto.
-- Node LTS fijado en `.nvmrc`.
-- TypeScript `strict` con `noUncheckedIndexedAccess`.
+- npm: no extra tooling needed to run the project.
+- Node LTS pinned in `.nvmrc`.
+- TypeScript `strict` with `noUncheckedIndexedAccess`.
 - ESLint + Prettier.
-- Una rama por bloque de trabajo, con PR, Conventional Commits y merge sin squash (para preservar los commits de TDD).
-- `main` protegida: solo se mergea con el CI en verde.
-- CI con GitHub Actions: formato, lint, typecheck, tests con cobertura y build.
-- Deploy en Vercel: automático desde `main` y con previews por PR.
+- One branch per block of work, with a PR, Conventional Commits and non-squash merges (to keep the TDD commits).
+- Protected `main`: merges only with green CI.
+- CI with GitHub Actions: formatting, lint, typecheck, tests with coverage and build.
+- Deploy on Vercel: automatic from `main`, with previews per PR.
 
-**Alternativas descartadas.**
+**Discarded alternatives.**
 
-- pnpm: más rápido, pero exige instalarlo.
-- Husky: el CI ya cubre ese control.
+- pnpm: faster, but requires installing it.
+- Husky: CI already covers that check.
 
-## ADR-018 · Proceso: Spec-Driven Development con IA
+## ADR-018 · Process: Spec-Driven Development with AI
 
-**Contexto.** El proyecto se desarrolló con asistencia de IA (Claude Code).
+**Context.** The project was developed with AI assistance (Claude Code).
 
-**Decisión.**
+**Decision.**
 
-- Primero se definió y documentó todo: este registro y `docs/SPEC.md`, con requisitos, textos de la UI, contratos, plan de tests y tareas.
-- `CLAUDE.md` fija las reglas para el agente. Importa el `AGENTS.md` que genera Next 16, que obliga a consultar la documentación de la versión instalada antes de escribir código; cualquier diferencia con el SPEC se resuelve actualizando el SPEC, no improvisando.
-- Cada tarea se ejecutó por separado, a partir de un plan revisado, y cada resultado se revisó antes del commit.
-- En la lógica crítica, los tests se escribieron antes que la implementación, así que el agente trabajó contra casos definidos de antemano.
+- Everything was defined and documented first: this record and `docs/SPEC.md`, with requirements, UI copy, contracts, a test plan and tasks.
+- `CLAUDE.md` sets the rules for the agent. It imports the `AGENTS.md` generated by Next 16, which requires reading the installed version's documentation before writing code; any mismatch with the SPEC is resolved by updating the SPEC, not by improvising.
+- Each task was carried out separately, starting from a reviewed plan, and each result was reviewed before committing.
+- For the critical logic, tests were written before the implementation, so the agent worked against cases defined in advance.
 
-**Consecuencias.** Las decisiones son explícitas y trazables, el historial es incremental y cada cambio fue revisado.
+**Consequences.** Decisions are explicit and traceable, the history is incremental and every change was reviewed.
