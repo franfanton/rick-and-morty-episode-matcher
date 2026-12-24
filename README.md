@@ -100,7 +100,7 @@ src/
   lib/              URL state: parsing, link building and hook
   config/           constants
 docs/
-  SPEC.md           specification and task list (Spanish)
+  SPEC.md           specification and task list
   DECISIONS.md      technical decisions (ADRs)
 ```
 

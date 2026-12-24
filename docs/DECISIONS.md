@@ -239,8 +239,7 @@ Architecture decision records (ADRs) for the project. Each one covers the contex
 
 **Decision.**
 
-- UI, code, commits, README and this record in English: it matches the API data and avoids mixing languages on screen.
-- `docs/SPEC.md` and `CLAUDE.md` stay in Spanish: they are the working documents used during development.
+Everything in English: UI, code, commits and documentation (README, SPEC, this record and `CLAUDE.md`). It matches the API data and avoids mixing languages.
 
 ## ADR-017 · Workflow: Git, CI and deploy
 
