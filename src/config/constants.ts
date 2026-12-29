@@ -5,3 +5,5 @@ export const SEARCH_DEBOUNCE_MS = 400;
 export const MAX_SEARCH_LENGTH = 50;
 export const MAX_PAGE = 100;
 export const MAX_CHARACTER_ID = 10000;
+export const THEME_COOKIE_NAME = "theme";
+export const THEME_COOKIE_MAX_AGE_SECONDS = 31536000;
