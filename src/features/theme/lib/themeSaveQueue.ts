@@ -9,23 +9,22 @@ export function createThemeSaveQueue({
   save,
   writeCookie,
 }: ThemeSaveQueueOptions): (preference: ThemePreference) => void {
-  let latest: ThemePreference;
-  let isSending = false;
+  let inFlight: ThemePreference | null = null;
+  let pending: ThemePreference | null = null;
 
-  async function sendUntilUpToDate() {
-    isSending = true;
-    let sent: ThemePreference;
-    do {
-      sent = latest;
-      await save(sent).catch(() => {});
+  async function sendPending() {
+    while (pending !== null) {
+      inFlight = pending;
+      pending = null;
+      await save(inFlight).catch(() => {});
       // The outdated response has just replaced the browser's cookie.
-      if (sent !== latest) writeCookie(latest);
-    } while (sent !== latest);
-    isSending = false;
+      if (pending !== null) writeCookie(pending);
+    }
+    inFlight = null;
   }
 
   return (preference) => {
-    latest = preference;
-    if (!isSending) void sendUntilUpToDate();
+    pending = preference === inFlight ? null : preference;
+    if (inFlight === null) void sendPending();
   };
 }

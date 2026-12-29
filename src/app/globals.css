@@ -5,8 +5,14 @@
   --color-background: light-dark(#eef4f7, #0b1020);
   --color-surface: light-dark(#ffffff, #151b2e);
   --color-border: light-dark(#cbd5e0, #26304a);
+  --color-control: light-dark(#768499, #26304a);
+  --color-control-hover: light-dark(
+    #2f6f0c,
+    color-mix(in oklab, #88e23b 60%, transparent)
+  );
   --color-header: light-dark(#c9e2f2, #043c6e);
   --color-primary: light-dark(#2f6f0c, #88e23b);
+  --color-glow: #88e23b;
   --color-accent-rick: light-dark(#135e70, #a6cccc);
   --color-accent-morty: light-dark(#7a6200, #ebe480);
   --color-text: light-dark(#0f1a2e, #e6f1f5);
@@ -201,7 +207,7 @@
 
 @layer base {
   html {
-    color-scheme: dark;
+    color-scheme: light dark;
   }
 
   html[data-theme="light"] {
@@ -219,4 +225,13 @@
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-primary;
   }
+}
+
+/* Unlayered: Next's 404 page brings its own unlayered colors, which beat any layer. */
+body:has(.next-error-h1) {
+  @apply bg-background text-text;
+}
+
+h1.next-error-h1 {
+  @apply border-text/30;
 }

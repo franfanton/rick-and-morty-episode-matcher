@@ -51,7 +51,8 @@ Extras:
 - [x] Status filter (All / Alive / Dead / Unknown), one per list.
 - [x] Cross-locking: the character selected in one list appears disabled in the other, labeled `Selected in #X`.
 - [x] Episode count in each section.
-- [x] All state in the URL: the link can be shared, survives a refresh and the back button undoes the last action.
+- [x] All state in the URL: the link can be shared, survives a refresh and the back button undoes the last action. The theme is the only exception.
+- [x] Light and dark themes, or the system's by default. The choice is remembered in each browser, and the page loads with the right theme from the start.
 - [x] Loading, empty and error states, with `Retry`. Each panel handles its own: if one list fails, the other one and the comparison keep working.
 - [x] Accessibility: full keyboard navigation, visible focus, WCAG AA contrast checked with axe and animations that respect `prefers-reduced-motion`.
 - [x] CI with GitHub Actions: formatting, lint, typecheck, tests with coverage and build on every PR.
@@ -74,17 +75,18 @@ Details in [ADR-001](docs/DECISIONS.md#adr-001--comparison-semantics) and [ADR-0
 
 ## Technical decisions
 
-| Decision                                                         | Why                                                                                               | Discarded alternative                          |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| Server Components that read `searchParams` and make the requests | Read-only, almost static data: the first load arrives with data and there's less JS on the client | React Query on the client                      |
-| All state in the URL                                             | Shareable links, refresh and back button with no extra code                                       | Local or global client state                   |
-| Fetch only what's needed, several IDs per request                | At most four requests per render, all cached                                                      | Fetch every episode and filter on the client   |
-| Zod for the URL and the API responses                            | Runtime validation at both trust boundaries; types come from the schemas                          | Manual validation with regexes and type guards |
-| Errors as a typed result (`ok`, `not-found`, `error`)            | Each panel shows its own error and the rest of the page keeps working                             | Throwing and relying on `error.tsx`            |
-| Classic `fetch` cache with a one-day `revalidate`                | Enough for almost static data and a single page                                                   | Cache Components (`"use cache"`)               |
-| Feature folders (`characters`, `episodes`) and `shared/`         | High cohesion: a new domain is a new folder                                                       | Folders by file type                           |
-| Tailwind with colors as theme tokens                             | Inline responsive styles and visual consistency                                                   | CSS Modules                                    |
-| Jest + React Testing Library, behavior tests                     | Official Next setup; querying by role validates accessibility along the way                       | Vitest and snapshot tests                      |
+| Decision                                                          | Why                                                                                                                                  | Discarded alternative                          |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
+| Server Components that read `searchParams` and make the requests  | Read-only, almost static data: the first load arrives with data and there's less JS on the client                                    | React Query on the client                      |
+| All state in the URL, except the theme                            | Shareable links, refresh and back button with no extra code. The theme is a personal preference: a link must not impose it           | Local or global client state                   |
+| Theme in a cookie, read by the server                             | The HTML arrives with the right theme: no flash and no inline script                                                                 | `localStorage` with an inline script           |
+| Fetch only what's needed, several IDs per request                 | At most four requests per render, all cached                                                                                         | Fetch every episode and filter on the client   |
+| Zod for the URL, the theme cookie and the API responses           | Runtime validation at every trust boundary; types come from the schemas                                                              | Manual validation with regexes and type guards |
+| Errors as a typed result (`ok`, `not-found`, `error`)             | Each panel shows its own error and the rest of the page keeps working                                                                | Throwing and relying on `error.tsx`            |
+| Classic `fetch` cache with a one-day `revalidate`                 | Enough for almost static data and a single page                                                                                      | Cache Components (`"use cache"`)               |
+| Feature folders (`characters`, `episodes`, `theme`) and `shared/` | High cohesion: a new domain is a new folder                                                                                          | Folders by file type                           |
+| Tailwind with colors as theme tokens                              | Inline responsive styles and visual consistency. Each token has its light and dark values, so components don't need `dark:` variants | CSS Modules                                    |
+| Jest + React Testing Library, behavior tests                      | Official Next setup; querying by role validates accessibility along the way                                                          | Vitest and snapshot tests                      |
 
 The full record, with the context and consequences of each decision, is in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
@@ -92,16 +94,18 @@ The full record, with the context and consequences of each decision, is in [`doc
 
 ```
 src/
-  app/              layout, page, loading and error
+  app/              layout, page, loading, error and api/theme
   features/
     characters/     api/, components/, lib/, schemas/
     episodes/       api/, components/, lib/, schemas/
-  shared/           components and utilities used by both features
+    theme/          api/, components/, lib/
+  shared/           components and utilities used by two or more features
   lib/              URL state: parsing, link building and hook
   config/           constants
 docs/
   SPEC.md           specification and task list
   DECISIONS.md      technical decisions (ADRs)
+  specs/            specs of later features, one folder per ticket
 ```
 
 Tests live next to the file they test (`compareEpisodes.test.ts`).
@@ -141,7 +145,6 @@ The project was built with Spec-Driven Development, using Claude Code as an assi
 
 - Compare N characters.
 - Species filter: the API doesn't expose the list of species, so a dropdown would require fetching every character.
-- Light/dark theme toggle.
 - Security headers (CSP).
 - Prefetch the next page of each list.
 - E2E tests with Playwright for the main flow and cross-locking. Since the fetches run on the server, Playwright can't mock them: they would hit the real API, with stable data, in a separate CI job.
