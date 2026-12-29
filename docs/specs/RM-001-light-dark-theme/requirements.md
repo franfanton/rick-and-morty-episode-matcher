@@ -1,7 +1,8 @@
 # RM-001 · Light / dark theme: requirements
 
 - Status: approved
-- Phase: requirements only. Design and tasks come later, in this same folder.
+- Design: [design.md](design.md)
+- Tasks: [tasks.md](tasks.md)
 - Related: `docs/SPEC.md` (§2, §8, §13, §14), `docs/DECISIONS.md` (ADR-006, ADR-014, ADR-015)
 
 ## 1. Problem and goal
