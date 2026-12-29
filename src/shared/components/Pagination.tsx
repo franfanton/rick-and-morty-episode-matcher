@@ -16,7 +16,7 @@ type PaginationProps = {
 };
 
 const LINK_CLASS =
-  "rounded-md border border-border bg-surface px-3 py-1 text-sm font-medium text-text hover:border-primary";
+  "rounded-md border border-control bg-surface px-3 py-1 text-sm font-medium text-text hover:border-primary";
 
 export function Pagination({ slot, state, pages }: PaginationProps) {
   const page = state[slot].page;

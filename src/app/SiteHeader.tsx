@@ -33,9 +33,9 @@ export function SiteHeader() {
           />
           <div
             aria-hidden="true"
-            className="absolute -inset-x-24 -inset-y-8 bg-radial-[closest-side] from-primary/25 from-20% via-header/60 via-55% to-transparent"
+            className="absolute -inset-x-24 -inset-y-8 bg-radial-[closest-side] from-glow/25 from-20% via-header/60 via-55% to-transparent"
           />
-          <h1 className="relative font-display text-3xl tracking-wide text-accent-rick text-shadow-lg text-shadow-primary/60 md:text-5xl">
+          <h1 className="relative font-display text-3xl tracking-wide text-accent-rick text-shadow-lg text-shadow-glow/60 md:text-5xl">
             Rick and Morty Episode Matcher
           </h1>
           <p className="relative mt-1 font-heading tracking-wide text-text">

@@ -32,7 +32,7 @@ export function CharacterCard({
       aria-pressed={isSelected}
       disabled={blockedBySlot !== null}
       onClick={() => onSelect(character.id)}
-      className="group relative flex h-full w-full items-center gap-3 rounded-lg border border-border bg-surface p-3 text-left transition-colors hover:border-primary/60 disabled:cursor-not-allowed disabled:hover:border-border aria-pressed:border-primary aria-pressed:ring-2 aria-pressed:ring-primary"
+      className="group relative flex h-full w-full items-center gap-3 rounded-lg border border-control bg-surface p-3 text-left motion-safe:transition-colors hover:border-control-hover disabled:cursor-not-allowed disabled:hover:border-control aria-pressed:border-primary aria-pressed:ring-2 aria-pressed:ring-primary"
     >
       <CharacterAvatar
         key={character.image}

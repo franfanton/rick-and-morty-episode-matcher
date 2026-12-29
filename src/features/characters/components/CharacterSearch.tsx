@@ -53,7 +53,7 @@ export function CharacterSearch({ slot }: CharacterSearchProps) {
         placeholder="Search by name"
         maxLength={MAX_SEARCH_LENGTH}
         autoComplete="off"
-        className="w-full rounded-md border border-border bg-surface px-3 py-2 text-text placeholder:text-text-muted"
+        className="w-full rounded-md border border-control bg-surface px-3 py-2 text-text placeholder:text-text-muted"
       />
     </div>
   );

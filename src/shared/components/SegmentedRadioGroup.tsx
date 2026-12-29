@@ -49,7 +49,7 @@ export function SegmentedRadioGroup<Value>({
     <div
       role="radiogroup"
       aria-label={label}
-      className="inline-flex gap-1 rounded-md border border-border bg-surface p-1"
+      className="inline-flex gap-1 rounded-md border border-control bg-surface p-1"
     >
       {options.map((option, index) => {
         const isChecked = option.value === value;

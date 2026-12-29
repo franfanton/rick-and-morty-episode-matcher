@@ -27,7 +27,7 @@ export function ClearSelectionButton({
       onClick={handleClear}
       aria-label={`Clear selection in Character #${slot}`}
       aria-disabled={isPending || undefined}
-      className="shrink-0 rounded-md border border-border px-3 py-1 text-sm font-medium text-text hover:border-primary aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+      className="shrink-0 rounded-md border border-control px-3 py-1 text-sm font-medium text-text hover:border-primary aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
     >
       Clear selection
     </button>
