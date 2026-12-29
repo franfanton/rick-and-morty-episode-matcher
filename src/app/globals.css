@@ -207,7 +207,7 @@
 
 @layer base {
   html {
-    color-scheme: dark;
+    color-scheme: light dark;
   }
 
   html[data-theme="light"] {

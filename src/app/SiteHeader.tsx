@@ -1,3 +1,6 @@
+import { ThemeToggle } from "@/features/theme/components/ThemeToggle";
+import type { ThemePreference } from "@/features/theme/lib/themePreference";
+
 import { PAGE_CONTAINER_CLASS } from "./pageContainer";
 import { ShootingStar } from "./ShootingStar";
 import { HEADER_SHOOTING_STARS } from "./shootingStars";
@@ -5,7 +8,11 @@ import { HEADER_SHOOTING_STARS } from "./shootingStars";
 const STARS_FADE_CLASS =
   "[mask-image:linear-gradient(to_bottom,black_70%,transparent)]";
 
-export function SiteHeader() {
+type SiteHeaderProps = {
+  themePreference: ThemePreference;
+};
+
+export function SiteHeader({ themePreference }: SiteHeaderProps) {
   return (
     <header className="relative isolate overflow-hidden py-10">
       <div
@@ -25,7 +32,9 @@ export function SiteHeader() {
           <ShootingStar key={star.delay} {...star} />
         ))}
       </div>
-      <div className={PAGE_CONTAINER_CLASS}>
+      <div
+        className={`${PAGE_CONTAINER_CLASS} flex flex-wrap items-center justify-between gap-x-8 gap-y-6`}
+      >
         <div className="relative w-fit">
           <div
             aria-hidden="true"
@@ -41,6 +50,10 @@ export function SiteHeader() {
           <p className="relative mt-1 font-heading tracking-wide text-text">
             Compare the episodes of any two characters.
           </p>
+        </div>
+        {/* Positioned, so the title's glow doesn't paint over it. */}
+        <div className="relative flex">
+          <ThemeToggle initialPreference={themePreference} />
         </div>
       </div>
     </header>
