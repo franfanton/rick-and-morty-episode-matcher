@@ -1,6 +1,6 @@
 # Technical decisions
 
-Architecture decision records (ADRs) for the project. Each one covers the context, the decision, the discarded alternatives and the consequences.
+Architecture decision records (ADRs) for the project. Each one covers the context, the decision, the discarded alternatives and the consequences. An ADR without a status is accepted. Accepted ADRs don't change: a new one supersedes them, and only their status is updated.
 
 ## Index
 
@@ -22,6 +22,8 @@ Architecture decision records (ADRs) for the project. Each one covers the contex
 16. [Language](#adr-016--language)
 17. [Workflow: Git, CI and deploy](#adr-017--workflow-git-ci-and-deploy)
 18. [Process: Spec-Driven Development with AI](#adr-018--process-spec-driven-development-with-ai)
+19. [Light and dark theme, system by default](#adr-019--light-and-dark-theme-system-by-default)
+20. [Theme preference in a cookie, written by the browser and by the server](#adr-020--theme-preference-in-a-cookie-written-by-the-browser-and-by-the-server)
 
 ---
 
@@ -101,6 +103,8 @@ Architecture decision records (ADRs) for the project. Each one covers the contex
 - The API returns an object when a single ID is requested and an array when several are. This is normalized with `toArray` inside the schema and covered by tests.
 
 ## ADR-006 · State in the URL
+
+**Status.** Accepted, with an exception for the theme: see [ADR-019](#adr-019--light-and-dark-theme-system-by-default).
 
 **Context.** Page, search, status filter and selection for each list.
 
@@ -227,6 +231,8 @@ Architecture decision records (ADRs) for the project. Each one covers the contex
 
 ## ADR-015 · Visual theme
 
+**Status.** Partially superseded by [ADR-019](#adr-019--light-and-dark-theme-system-by-default).
+
 **Decision.** A single dark theme with the show's look: a "space" base, portal green as the primary color, and light blue and yellow as accents (reference: colorswall's "rick and morty" palette). Status colors are kept separate from brand colors, so "Alive" isn't confused with the primary green. Empty states use a CSS-only portal. The header takes on the show's look with a Google Fonts display font (Luckiest Guy) and a glow in the primary green, without the official logo, its typeface or copyrighted assets. Section titles and the header subtitle use another Google Fonts display font (Lilita One): it reads well in long titles with a counter, such as "Characters #1 & #2 - Shared Episodes (39)", and stands apart from the header title.
 
 **Discarded alternatives.**
@@ -271,3 +277,61 @@ Everything in English: UI, code, commits and documentation (README, SPEC, this r
 - For the critical logic, tests were written before the implementation, so the agent worked against cases defined in advance.
 
 **Consequences.** Decisions are explicit and traceable, the history is incremental and every change was reviewed.
+
+## ADR-019 · Light and dark theme, system by default
+
+**Status.** Accepted. Partially supersedes [ADR-015](#adr-015--visual-theme): the single dark theme and the discarded toggle. The rest of ADR-015 (the show's look, fonts, no logo) still applies.
+
+**Context.** The app only had a dark theme. People who set their system to light, or who read better on a light background, couldn't change it. Full spec: [RM-001](specs/RM-001-light-dark-theme/requirements.md).
+
+**Decision.**
+
+- Two themes, and three options in the header: `Light`, `Dark` and `System`. Without a choice, the app follows the system.
+- Each color token is defined once, with both values, using CSS `light-dark()`. A `data-theme` attribute on `<html>` sets `color-scheme`; without it, the browser follows the system.
+- The light theme keeps the show's look, with the accents darkened (teal, ocher and dark green) to reach WCAG AA on a light background. The dark theme keeps its colors.
+- The theme doesn't live in the URL. It is an exception to [ADR-006](#adr-006--state-in-the-url): it is a personal preference, not something to share, and a link must not impose it on whoever opens it.
+
+**Discarded alternatives.**
+
+- Only light and dark, without `System`: after choosing, there would be no way to follow the system again.
+- Always starting in dark: it ignores a preference the user has already expressed in their system.
+- Tailwind `dark:` variants: they touch every component.
+- A separate block of tokens per theme: the dark values would be duplicated for the media query and the attribute.
+- Detecting the system theme with JavaScript: CSS already does it, also live and without JavaScript.
+
+**Consequences.**
+
+- Components keep their color classes. The exceptions are control borders and the decorative glow, which get their own tokens because one value can't work for both uses in light.
+- Every new color needs a value for each theme, and its contrast checked in both.
+- Browsers without `light-dark()` depend on the build compiling it to variables and a media query.
+
+## ADR-020 · Theme preference in a cookie, written by the browser and by the server
+
+**Status.** Accepted.
+
+**Context.** The choice has to survive closing the browser, and the wrong theme must never be visible while the page loads. The server renders the HTML, so it has to know the theme, or something has to correct it before the first paint.
+
+**Decision.**
+
+- A `theme` cookie with `light` or `dark`; without it, the preference is `System`. The root layout reads it and renders `<html>` and the control already correct.
+- Each choice is written twice: `document.cookie` immediately, so a reload is always correct, and `PUT /api/theme` in the background, which sets the same cookie from the server for a year.
+- The second write exists because of Safari: WebKit caps cookies created with `document.cookie` at 7 days, and [only those](https://webkit.org/blog/8613/intelligent-tracking-prevention-2-1/).
+- Requests are sent one at a time and the latest choice wins. A failed one is ignored.
+- The cookie is external input, like the URL (ADR-007): it is validated with Zod, and an invalid value counts as `System`.
+
+**Discarded alternatives.**
+
+- `localStorage` with an inline script, the approach in Next's guide: it needs `dangerouslySetInnerHTML`, which ADR-007 rules out, and `suppressHydrationWarning`.
+- `localStorage` with an external blocking script: an extra request that delays the first paint, and the same hydration problems.
+- `localStorage` read in an effect: the wrong theme flashes on every load.
+- Only `document.cookie`: in Safari the choice is lost after 7 days without a visit.
+- Only the Route Handler: a reload before the request ends shows the previous theme.
+- A Server Action: it can return the updated UI after setting the cookie, a re-render this doesn't need.
+
+**Consequences.**
+
+- No flash, no inline script and no hydration mismatch. A saved choice works even without JavaScript.
+- Reading a cookie in the root layout makes every route dynamic. The page already was, because it reads `searchParams`; only the 404 changes.
+- The cookie can't be `HttpOnly`, because the browser writes it too. It holds nothing sensitive.
+- Cookies don't notify other tabs, so they are synced with a `BroadcastChannel`.
+- WebKit doesn't say whether a cookie set in a `fetch()` response counts as set by the server. It is checked in Safari as part of RM-001; if it doesn't, the choice lasts 7 days there and this decision has to be revisited.
