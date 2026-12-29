@@ -2,18 +2,18 @@
 
 @theme {
   --color-*: initial;
-  --color-background: #0b1020;
-  --color-surface: #151b2e;
-  --color-border: #26304a;
-  --color-header: #043c6e;
-  --color-primary: #88e23b;
-  --color-accent-rick: #a6cccc;
-  --color-accent-morty: #ebe480;
-  --color-text: #e6f1f5;
-  --color-text-muted: #9aa7bd;
-  --color-status-alive: #4ade80;
-  --color-status-dead: #f87171;
-  --color-status-unknown: #9ca3af;
+  --color-background: light-dark(#eef4f7, #0b1020);
+  --color-surface: light-dark(#ffffff, #151b2e);
+  --color-border: light-dark(#cbd5e0, #26304a);
+  --color-header: light-dark(#c9e2f2, #043c6e);
+  --color-primary: light-dark(#2f6f0c, #88e23b);
+  --color-accent-rick: light-dark(#135e70, #a6cccc);
+  --color-accent-morty: light-dark(#7a6200, #ebe480);
+  --color-text: light-dark(#0f1a2e, #e6f1f5);
+  --color-text-muted: light-dark(#465469, #9aa7bd);
+  --color-status-alive: light-dark(#15803d, #4ade80);
+  --color-status-dead: light-dark(#c81e1e, #f87171);
+  --color-status-unknown: light-dark(#64708a, #9ca3af);
 
   --animate-portal: portal-pulse 6s ease-in-out infinite;
   --animate-twinkle: twinkle 8s ease-in-out infinite;
@@ -201,6 +201,14 @@
 
 @layer base {
   html {
+    color-scheme: dark;
+  }
+
+  html[data-theme="light"] {
+    color-scheme: light;
+  }
+
+  html[data-theme="dark"] {
     color-scheme: dark;
   }
 
