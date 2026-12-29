@@ -29,7 +29,7 @@ As a user, I want to choose between light, dark and system, so I can read the pa
 
 Must not happen:
 
-- **AC-1.6** No part of the page (cards, skeletons, empty and error states, episode sections, native scrollbars) stays in the previous theme.
+- **AC-1.6** No part of the page (cards, skeletons, empty and error states, episode sections, the 404 page, native scrollbars) stays in the previous theme.
 
 ### US-2 · Follow the system by default
 
@@ -70,7 +70,7 @@ As a user of the light theme, I want it to keep the show's look, so it feels lik
 
 Must not happen:
 
-- **AC-4.5** The dark theme doesn't change: same colors and decoration as today. The only visible difference is the new control.
+- **AC-4.5** The dark theme doesn't change: same colors and decoration as today. The only visible differences are the new control and the 404 page's background, which changes from Next's black to the theme's.
 - **AC-4.6** Decoration never makes text harder to read: the contrast in NFR-1 holds with a star or glow right behind the text.
 
 ## 4. UI copy (verbatim)
@@ -82,8 +82,8 @@ Must not happen:
 
 Accessibility:
 
-- **NFR-1** Light theme text has at least 4.5:1 contrast (WCAG 2.2 AA), including secondary text and text on `primary`.
-- **NFR-2** In the light theme, focus indicators, control boundaries, status dots and any other graphic needed to understand the page have at least 3:1 against adjacent colors.
+- **NFR-1** Light theme text has at least 4.5:1 contrast (WCAG 2.2 AA), including secondary text and text on `primary`. Disabled controls are exempt, as in WCAG.
+- **NFR-2** In the light theme, focus indicators, control boundaries, status dots and any other graphic needed to understand the page have at least 3:1 against adjacent colors. Disabled controls are exempt, as in WCAG.
 - **NFR-3** The new control meets NFR-1 in both themes, and its marked option and focus are distinguishable at 3:1 in both.
 - **NFR-4** Screen readers announce the group's name, each option and which one is checked. The marked option isn't conveyed by color alone to assistive technology.
 - **NFR-5** With `prefers-reduced-motion`, neither theme has decorative animations, and switching themes isn't animated.
@@ -111,3 +111,5 @@ To update in the design phase, before implementing:
 - The theme is an explicit exception to "all state in the URL" (SPEC §2 and §8, ADR-006, `CLAUDE.md`), because of AC-3.5.
 - SPEC §14 and ADR-015 define a single dark theme.
 - SPEC §2 and the README roadmap list the theme as pending.
+
+ADRs are immutable: these changes go in new ADRs, and the affected ones only get a status note. See `design.md` §9.
