@@ -31,7 +31,8 @@ Included:
 - Validation: no episodes are shown without both selections.
 - Debounced search by name, one per list.
 - Status filter (All / Alive / Dead / Unknown), one per list.
-- All state in the URL.
+- All state in the URL, except the theme (a personal preference, see §8).
+- Light and dark theme, following the system by default, with a control to choose. Its spec is in `docs/specs/RM-001-light-dark-theme/`.
 - Loading, empty and error states, with retry.
 - Responsive and accessible.
 - Unit and component tests. CI. Deploy on Vercel.
@@ -40,7 +41,6 @@ Out of scope (README roadmap):
 
 - Comparing N characters.
 - Species filter.
-- Light/dark theme toggle.
 - Security headers (CSP).
 - Prefetching the next page.
 - E2E tests with Playwright. They would cover the integration of the async Server Components, which Jest can't test. Estimated at 1 to 2 hours (setup, tests and CI), which exceeds the project's scope. Proposed scope: the main flow (pick two characters and check the three sections with their counts) and validation with cross-locking, against the real API (fetches run on the server and Playwright can't mock them) using stable data such as Rick (1) and Morty (2), in a separate CI job.
@@ -67,6 +67,7 @@ src/
   app/
     layout.tsx
     page.tsx
+    api/theme/route.ts  PUT that sets the theme cookie from the server
     loading.tsx
     error.tsx
     globals.css
@@ -89,11 +90,15 @@ src/
       components/     EpisodeComparisonPanel, EpisodeComparisonSkeleton, EpisodeComparison, EpisodeSection, EpisodeRow
       lib/            compareEpisodes.ts, extractEpisodeIds.ts, comparisonMode.ts
       schemas/        episode.schema.ts
+    theme/
+      api/            saveThemePreference.ts
+      components/     ThemeToggle
+      lib/            themePreference.ts, themeDocument.ts, themeSaveQueue.ts, useThemePreference.ts
   shared/
-    components/       Pagination, EmptyState, ErrorState, PortalBackground, Skeleton
+    components/       Pagination, EmptyState, ErrorState, PortalBackground, SegmentedRadioGroup, Skeleton
                       paginationLayout.ts (minimum height shared by Pagination and the list skeleton)
     lib/              http.ts, toArray.ts, accent.ts
-    testing/          setupFetchMock.ts, mockNavigation.ts (test helpers; excluded from coverage)
+    testing/          setupFetchMock.ts, mockNavigation.ts, fakeBroadcastChannel.ts, contrastRatio.ts (test helpers; excluded from coverage)
   lib/
     searchParams.ts   Zod schema for the URL, parsing and URL building
     useUrlState.ts    client hook to navigate by changing the URL state
@@ -134,15 +139,17 @@ Usage rules:
 
 ## 6. Constants (`src/config/constants.ts`)
 
-| Name                 | Value                             | Use                                |
-| -------------------- | --------------------------------- | ---------------------------------- |
-| `API_BASE_URL`       | `https://rickandmortyapi.com/api` | Base for every request             |
-| `FETCH_TIMEOUT_MS`   | `8000`                            | Timeout for each request           |
-| `REVALIDATE_SECONDS` | `86400`                           | Fetch cache (almost static data)   |
-| `SEARCH_DEBOUNCE_MS` | `400`                             | Search debounce                    |
-| `MAX_SEARCH_LENGTH`  | `50`                              | Maximum search length              |
-| `MAX_PAGE`           | `100`                             | Maximum page accepted from the URL |
-| `MAX_CHARACTER_ID`   | `10000`                           | Maximum ID accepted from the URL   |
+| Name                           | Value                             | Use                                     |
+| ------------------------------ | --------------------------------- | --------------------------------------- |
+| `API_BASE_URL`                 | `https://rickandmortyapi.com/api` | Base for every request                  |
+| `FETCH_TIMEOUT_MS`             | `8000`                            | Timeout for each request                |
+| `REVALIDATE_SECONDS`           | `86400`                           | Fetch cache (almost static data)        |
+| `SEARCH_DEBOUNCE_MS`           | `400`                             | Search debounce                         |
+| `MAX_SEARCH_LENGTH`            | `50`                              | Maximum search length                   |
+| `MAX_PAGE`                     | `100`                             | Maximum page accepted from the URL      |
+| `MAX_CHARACTER_ID`             | `10000`                           | Maximum ID accepted from the URL        |
+| `THEME_COOKIE_NAME`            | `theme`                           | Name of the theme cookie                |
+| `THEME_COOKIE_MAX_AGE_SECONDS` | `31536000`                        | Duration of the theme cookie (one year) |
 
 ## 7. Data model (Zod schemas)
 
@@ -208,6 +215,22 @@ Navigation:
 - Search: `replace` (keystrokes don't add history entries).
 - Status filter, selection and pagination: `push` (the back button undoes the last action).
 
+### Theme preference (outside the URL)
+
+The theme is the only state that isn't in the URL: a shared link must not impose it (ADR-019). It is stored in a cookie (ADR-020).
+
+- `ThemePreference = "light" | "dark" | "system"`, inferred from its Zod schema.
+- `parseThemePreference(value: unknown): ThemePreference`: a missing or invalid value is `"system"`, without throwing. It validates the cookie and the messages from other tabs.
+- Cookie `THEME_COOKIE_NAME`: value `light` or `dark`; `system` deletes it. Attributes: `Path=/; Max-Age={THEME_COOKIE_MAX_AGE_SECONDS}; SameSite=Lax`, without `HttpOnly` or `Secure`.
+- On each choice, `useThemePreference`:
+  1. Updates its state and `data-theme` on `<html>` (`system` removes the attribute).
+  2. Writes the cookie with `document.cookie`. If the browser doesn't allow it, nothing is shown or logged.
+  3. Sends the preference to the other tabs with a `BroadcastChannel`. They apply it without saving it again.
+  4. Queues `PUT /api/theme`, which sets the same cookie from the server.
+- `themeSaveQueue`: one request at a time. If the preference changes meanwhile, only the latest is sent next, after writing `document.cookie` again (the old response has just replaced it).
+- `saveThemePreference`: the `PUT`, with `keepalive`. It never throws; a failure is ignored. It doesn't use `fetchJson`, which reads JSON from the external API with a cache.
+- `PUT /api/theme`: body `{ "preference": ThemePreference }`. Responds 204 with `Set-Cookie`, or 400 without it if the body is invalid.
+
 ## 9. API layer
 
 `src/shared/lib/http.ts`:
@@ -255,6 +278,10 @@ How `not-found` is interpreted by context:
    - `EpisodeComparisonPanel` inside its own `Suspense`.
 
 The header is `SiteHeader`, rendered in `app/layout.tsx`, so it is also visible during `loading.tsx` and `error.tsx`.
+
+`app/layout.tsx` (Server Component, async) reads the theme cookie with `await cookies()` and `parseThemePreference`, sets `data-theme` on `<html>` (absent with `system`) and passes the preference to `SiteHeader`, which renders `ThemeToggle`. The HTML arrives with the right theme and option, with no inline script.
+
+Next's default 404 page takes its colors from the system. `globals.css` overrides its background, text and divider so it follows the active theme.
 
 `CharacterPanel` (Server Component, synchronous):
 
@@ -307,29 +334,31 @@ Retry:
 
 Server or client: only interactive components are client components (`"use client"`).
 
-| Component                   | Type   | Responsibility                                                                   |
-| --------------------------- | ------ | -------------------------------------------------------------------------------- |
-| `CharacterPanel`            | server | Title, selection bar, filters and the results' `Suspense` (synchronous)          |
-| `CharacterResults`          | server | List and pagination, or the list's empty or error state                          |
-| `CharacterResultsLoader`    | server | Fetches the page with `getCharacters` (async) and renders `CharacterResults`     |
-| `CharacterResultsSkeleton`  | server | List and pagination skeleton, with the `CharacterResults` layout                 |
-| `CharacterList`             | client | Card grid inside a container with internal scroll                                |
-| `CharacterCard`             | client | Selection button (toggle) with image, name, status and species                   |
-| `CharacterAvatar`           | client | 64×64 image with a placeholder while loading and the name's initial on failure   |
-| `SelectedCharacterBar`      | server | Shows the slot's selection; the button to clear it is `ClearSelectionButton`     |
-| `ClearSelectionButton`      | client | "Clear selection" button that deselects the slot with `useUrlState`              |
-| `CharacterSearch`           | client | Debounced input that updates `name`                                              |
-| `StatusFilter`              | client | Segmented control (`radiogroup`) that updates `status`                           |
-| `Pagination`                | server | "Previous" / "Next" links and "Page X of Y", built with `buildHref`              |
-| `EpisodeComparisonPanel`    | server | Fetches the episodes and computes the comparison                                 |
-| `EpisodeComparisonSkeleton` | server | Comparison skeleton while episodes load                                          |
-| `EpisodeComparison`         | server | Error state, validation state or the three sections                              |
-| `EpisodeSection`            | server | Title with count, subtitle, list or empty state                                  |
-| `EpisodeRow`                | server | `S01E01 - Pilot - December 2, 2013`                                              |
-| `EmptyState`                | server | Message + optional action (link built with `buildHref`), with `PortalBackground` |
-| `ErrorState`                | client | Message + "Retry" button                                                         |
-| `PortalBackground`          | server | Green CSS portal with a subtle animation; respects `prefers-reduced-motion`      |
-| `Skeleton`                  | server | Loading placeholders for cards and rows                                          |
+| Component                   | Type   | Responsibility                                                                             |
+| --------------------------- | ------ | ------------------------------------------------------------------------------------------ |
+| `CharacterPanel`            | server | Title, selection bar, filters and the results' `Suspense` (synchronous)                    |
+| `CharacterResults`          | server | List and pagination, or the list's empty or error state                                    |
+| `CharacterResultsLoader`    | server | Fetches the page with `getCharacters` (async) and renders `CharacterResults`               |
+| `CharacterResultsSkeleton`  | server | List and pagination skeleton, with the `CharacterResults` layout                           |
+| `CharacterList`             | client | Card grid inside a container with internal scroll                                          |
+| `CharacterCard`             | client | Selection button (toggle) with image, name, status and species                             |
+| `CharacterAvatar`           | client | 64×64 image with a placeholder while loading and the name's initial on failure             |
+| `SelectedCharacterBar`      | server | Shows the slot's selection; the button to clear it is `ClearSelectionButton`               |
+| `ClearSelectionButton`      | client | "Clear selection" button that deselects the slot with `useUrlState`                        |
+| `CharacterSearch`           | client | Debounced input that updates `name`                                                        |
+| `StatusFilter`              | client | Segmented control (`radiogroup`) that updates `status`                                     |
+| `Pagination`                | server | "Previous" / "Next" links and "Page X of Y", built with `buildHref`                        |
+| `EpisodeComparisonPanel`    | server | Fetches the episodes and computes the comparison                                           |
+| `EpisodeComparisonSkeleton` | server | Comparison skeleton while episodes load                                                    |
+| `EpisodeComparison`         | server | Error state, validation state or the three sections                                        |
+| `EpisodeSection`            | server | Title with count, subtitle, list or empty state                                            |
+| `EpisodeRow`                | server | `S01E01 - Pilot - December 2, 2013`                                                        |
+| `EmptyState`                | server | Message + optional action (link built with `buildHref`), with `PortalBackground`           |
+| `ErrorState`                | client | Message + "Retry" button                                                                   |
+| `PortalBackground`          | server | Green CSS portal with a subtle animation; respects `prefers-reduced-motion`                |
+| `Skeleton`                  | server | Loading placeholders for cards and rows                                                    |
+| `SegmentedRadioGroup`       | client | `radiogroup` with roving tabindex and arrow keys, used by `StatusFilter` and `ThemeToggle` |
+| `ThemeToggle`               | client | Header control with the three theme options, using `useThemePreference`                    |
 
 Behavior details:
 
@@ -347,12 +376,20 @@ Behavior details:
   - Uses `useUrlState` and passes `isSelected`, `blockedBySlot` and `onSelect` to each card.
   - While `isPending`, it ignores clicks and the container has `aria-busy`.
   - `<ul role="list">`: with `list-style: none`, Safari/VoiceOver stops announcing it as a list.
-- `StatusFilter`:
-  - `role="radiogroup"` with `aria-label` and 4 `<button type="button" role="radio">` with `aria-checked`. The checked option comes from the URL; without `status`, it is "All".
+- `SegmentedRadioGroup`:
+  - `role="radiogroup"` with `aria-label`, and a `<button type="button" role="radio">` with `aria-checked` per option.
   - Roving tabindex: only the checked option is in the Tab order.
   - Left/Up and Right/Down move focus to the previous/next option (wrapping around) and select it.
+  - Presentational: receives the options, the checked value and `onChange`.
+- `StatusFilter`:
+  - `SegmentedRadioGroup` with 4 options. The checked option comes from the URL; without `status`, it is "All".
   - Navigates with `push`; "All" removes the parameter.
   - It isn't locked while a navigation is pending: the last choice wins.
+- `ThemeToggle`:
+  - `SegmentedRadioGroup` with 3 options: `Light`, `Dark` and `System`. With `System`, that option is the checked one, not the theme it resolves to.
+  - Starts with the preference the server read from the cookie. From then on it lives in React state, so it works with cookies blocked.
+  - Doesn't use the router: changing the theme doesn't touch the URL or the history.
+  - Without JavaScript it is visible but does nothing; the page follows the saved choice or the system.
 - `CharacterSearch`:
   - Visually hidden `<label>` connected to the input with an `id` from `useId`.
   - Initializes with the URL's `name`.
@@ -387,6 +424,10 @@ General:
 - Header subtitle: `Compare the episodes of any two characters.`
 - Description (metadata): `Pick two Rick and Morty characters and compare their episodes: the ones only each of them appears in, and the ones they share.`
 - `<html lang="en">`
+
+Theme:
+
+- Options: `Light`, `Dark`, `System`; group aria-label `Theme`
 
 Lists:
 
@@ -438,24 +479,30 @@ Page (`app/error.tsx`):
 
 ## 14. Styles
 
-A single dark theme. Colors are defined once as Tailwind tokens (in `@theme` in `globals.css` for Tailwind v4; in `tailwind.config` for v3) and loose hex values are never used in components.
+Two themes, light and dark. Each color is defined once as a Tailwind token, in `@theme` in `globals.css`, with both values: `light-dark(<light>, <dark>)`. Loose hex values are never used in components.
 
-| Token            | Hex       | Use                                               |
-| ---------------- | --------- | ------------------------------------------------- |
-| `background`     | `#0B1020` | Page background                                   |
-| `surface`        | `#151B2E` | Cards                                             |
-| `border`         | `#26304A` | Borders                                           |
-| `header`         | `#043c6e` | Header glow and episode section titles            |
-| `primary`        | `#88e23b` | Selection, focus, buttons; shared episodes accent |
-| `accent-rick`    | `#a6cccc` | Character #1 accent                               |
-| `accent-morty`   | `#ebe480` | Character #2 accent                               |
-| `text`           | `#E6F1F5` | Main text                                         |
-| `text-muted`     | `#9AA7BD` | Secondary text                                    |
-| `status-alive`   | `#4ADE80` | Alive status                                      |
-| `status-dead`    | `#F87171` | Dead status                                       |
-| `status-unknown` | `#9CA3AF` | unknown status                                    |
+`color-scheme` decides which one applies: `light dark` by default (follows the system), and `light` or `dark` when `<html>` has `data-theme="light"` or `data-theme="dark"`.
 
-- Minimum WCAG AA contrast (4.5:1 for text). Pay special attention to text on `primary`.
+| Token            | Light     | Dark             | Use                                                      |
+| ---------------- | --------- | ---------------- | -------------------------------------------------------- |
+| `background`     | `#EEF4F7` | `#0B1020`        | Page background; text on `primary` and on `accent-morty` |
+| `surface`        | `#FFFFFF` | `#151B2E`        | Cards                                                    |
+| `border`         | `#CBD5E0` | `#26304A`        | Borders of containers, dividers and skeletons            |
+| `control`        | `#768499` | `#26304A`        | Borders of cards, inputs, buttons and segmented controls |
+| `control-hover`  | `#2F6F0C` | `#88E23B` at 60% | Card border on hover                                     |
+| `header`         | `#C9E2F2` | `#043C6E`        | Header glow and episode section titles                   |
+| `primary`        | `#2F6F0C` | `#88E23B`        | Selection, focus, buttons; shared episodes accent        |
+| `glow`           | `#88E23B` | `#88E23B`        | Decorative only: title glow and portal                   |
+| `accent-rick`    | `#135E70` | `#A6CCCC`        | Character #1 accent                                      |
+| `accent-morty`   | `#7A6200` | `#EBE480`        | Character #2 accent                                      |
+| `text`           | `#0F1A2E` | `#E6F1F5`        | Main text                                                |
+| `text-muted`     | `#465469` | `#9AA7BD`        | Secondary text                                           |
+| `status-alive`   | `#15803D` | `#4ADE80`        | Alive status                                             |
+| `status-dead`    | `#C81E1E` | `#F87171`        | Dead status                                              |
+| `status-unknown` | `#64708A` | `#9CA3AF`        | unknown status                                           |
+
+- Minimum WCAG AA contrast: 4.5:1 for text in both themes, and 3:1 for focus, control borders and status dots in the light one. Disabled controls are exempt. Pay special attention to text on `primary`. The ratios are in the RM-001 design and checked by a test (§16).
+- With `prefers-reduced-motion`, switching themes isn't animated: color transitions only with `motion-safe`.
 - Visible focus on every interactive element (`focus-visible` with `primary`).
 - Responsive layout:
   - Mobile: lists and sections stacked; in the filter bar, the search box at full width and the status filter below it.
@@ -472,14 +519,16 @@ A single dark theme. Colors are defined once as Tailwind tokens (in `@theme` in 
 - Header:
   - Display font `Luckiest Guy` (`next/font/google`, token `font-display`), only in the title.
   - Subtitle in `Lilita One` (token `font-heading`, with `tracking-wide`), like the section titles, at the same size as before.
-  - Title in `accent-rick` with a glow (`text-shadow`) in `primary`; subtitle in `text`.
+  - Title in `accent-rick` with a glow (`text-shadow`) in `glow`; subtitle in `text`.
   - The header and `<main>` share the container (`PAGE_CONTAINER_CLASS`: `max-w-7xl` and `px-4`), so the title lines up with the panels.
+  - `ThemeToggle` goes after the title in the DOM: beside it when it fits, below it otherwise. Its `surface` background is opaque, so no star sits behind its text.
 - Space background, CSS only, no images:
+  - The same in both themes: positions, sizes and timing don't change, only the tokens' colors. In light, the stars are dark specks on a pale sky. The ratios below are for dark; the light ones are in the RM-001 design.
   - Whole page: a fixed layer (`position: fixed`, `inset: 0`, behind the content), so the sky stays still when scrolling and there's no seam between the header and the page. It has two zones:
     - Behind the content column (`PAGE_CONTAINER_CLASS`): faint, static stars of `text` at 15% at most. Contrast with a star right behind (lightest pixel `text` at 15% over `background`): `text-muted` 5.29:1 and `text` 11.19:1, for text that sits directly on the background (panel titles, episode section subtitles, `Page X of Y`).
     - Outside the column (the sides on wide screens, where there's no text): the same stars as the header, static. A horizontal mask shows them only outside, with a 6rem transition that ends at the column's edge; the width comes from `--container-7xl`, the same as `PAGE_CONTAINER_CLASS`. On mobile the column takes the full width and only the faint ones remain.
-  - Header, with no background of its own: two brighter star layers (one static and one twinkling slowly, only with `motion-safe`) that fade out downwards, a halo in the `background` color behind the text and a portal glow (`primary` at 25% in the center, `header` at 60% around it) that ends transparent.
-  - The halo is opaque behind the title and subtitle, with soft edges: no star sits behind a letter. The lightest point behind the text is the center of the glow (`primary` at 25% over `background`): title 6.17:1 and subtitle 9.28:1.
+  - Header, with no background of its own: two brighter star layers (one static and one twinkling slowly, only with `motion-safe`) that fade out downwards, a halo in the `background` color behind the text and a portal glow (`glow` at 25% in the center, `header` at 60% around it) that ends transparent.
+  - The halo is opaque behind the title and subtitle, with soft edges: no star sits behind a letter. The lightest point behind the text is the center of the glow (`glow` at 25% over `background`). In dark: title 6.17:1 and subtitle 9.28:1.
   - Shooting stars: eight `text` strokes that fade out at the tail, only with `motion-safe` (without the animation they aren't visible). Each one passes a single time when the page loads, with no loop, and lasts 1.2s; the delays range from 0.6s to 3.3s, so the last one ends at 4.5s, before WCAG 2.2.2's 5 seconds (no pause control). Each one's position, angle and delay are in `app/shootingStars.ts`. They never cross behind text, because each one is clipped (`overflow: hidden`) to a text-free zone:
     - Header (4): the strip at the very top, 1.5rem tall, ending before the halo (the header's `py-10` minus the `1rem` the halo extends past the text). They are the only ones visible at every width.
     - Sides (2 on each): the strip between the screen edge and the content column (width `(100% - --container-7xl) / 2`, never negative). Where the column takes the full width the strips are 0 wide and these stars aren't visible.
@@ -489,13 +538,14 @@ A single dark theme. Colors are defined once as Tailwind tokens (in `@theme` in 
 - Never `dangerouslySetInnerHTML`.
 - Never use URL values in `href` or `src` without going through `parseSearchParams` and `buildHref`.
 - `next.config`: `images.remotePatterns` only with `https://rickandmortyapi.com` and the path `/api/character/avatar/**` (the real path of the `image` field, verified in T1.3).
+- The theme cookie and the body of `PUT /api/theme` are external input: they are validated with Zod before use.
 - No environment variables or secrets.
 
 ## 16. Testing plan
 
 Query priority in components: `getByRole` → `getByLabelText` → `getByText`. `data-testid` only as a last resort. No snapshots.
 
-Mocks: `jest.fn()` for `fetch` and for `next/navigation` (`useRouter`, `useSearchParams`). No MSW.
+Mocks: `jest.fn()` for `fetch` and for `next/navigation` (`useRouter`, `useSearchParams`). `BroadcastChannel`, which jsdom doesn't have, uses a small fake. No MSW.
 
 Unit:
 
@@ -513,6 +563,12 @@ Unit:
 - `fetchJson`: valid 200 → `ok`; 404 → `not-found`; 500 → `error`; invalid body → `error`; timeout or network error → `error`.
 - `getCharacters`: builds the URL with the parameters present and omits the missing ones.
 - `getCharactersByIds` / `getEpisodesByIds`: empty `ids` → `ok` with `[]` without calling `fetch`; a single ID (object) → an array of one.
+- `parseThemePreference` (TDD): the three valid values; missing, empty, invalid and uppercase → `system`.
+- `themeSaveQueue` (TDD): a single choice is sent; never two requests at once; intermediate choices are skipped; a response older than the latest choice rewrites the cookie before the next request; an up-to-date one doesn't; it continues after a failure.
+- `themeDocument`: sets and removes `data-theme`; writes the cookie with its attributes; `system` deletes it; a write that throws doesn't propagate.
+- `saveThemePreference`: method, URL, body and `keepalive`; a network error or a 500 doesn't throw.
+- `PUT /api/theme` (in Jest's `node` environment): sets the cookie with its attributes; `system` deletes it; an invalid or non-JSON body → 400 without a cookie.
+- Palette contrast: reads the tokens from `globals.css` and checks the pairs of the RM-001 design against 4.5:1 or 3:1.
 
 Components:
 
@@ -522,6 +578,8 @@ Components:
 - `SelectedCharacterBar`: empty state; shows the selection; `Clear selection` deselects and moves focus to the panel title (also from "not found"); "not found" state; error state with `Couldn't load the selected character.` and no button; with a pending navigation, clicking doesn't navigate and focus stays on the button.
 - `CharacterSearch`: label and placeholder; starts with the URL's `name`; with fake timers, typing several letters triggers a single navigation with `replace` and page 1, preserving the rest of the state; slot 2 uses `name2`; an `&` doesn't inject parameters; clearing the text removes the parameter; a URL change during the debounce is preserved; an external `name` replaces the text; its own navigation doesn't overwrite what's still being typed; unmounting cancels the debounce; mounting with `page1=2` doesn't navigate; a `name` arriving from the URL on mount (`?name1=rick&page1=2`) doesn't navigate; with the URL changing to `?name1=rick&page1=3` (back button), it doesn't navigate when the debounce fires.
 - `StatusFilter`: it is a `radiogroup` with the 4 options in order and the URL's option checked (`All` without `status`); picking `Dead` navigates with `push`, `status=dead` and page 1, preserving the rest of the state; `All` removes the parameter; slot 2 uses `status2`; only the checked option is tabbable; arrow keys move focus and select, wrapping around; with a pending navigation, picking still navigates.
+- `SegmentedRadioGroup`: only the checked option is tabbable; arrow keys move focus and select, wrapping around.
+- `ThemeToggle`: it is a `radiogroup` named `Theme` with the 3 options in order and the received preference checked; choosing changes `data-theme` and doesn't call the router; it works when the cookie can't be written; a message from another tab updates it without saving; an invalid message counts as `system`.
 - `Pagination`: no "Previous" on page 1; no "Next" on the last page; correct hrefs preserving the rest of the state.
 - `EpisodeComparison`: message with 0 selections; message with 1; with 2, the three sections with correct counts; empty messages per section; the selected-characters error shows `Couldn't load the selected characters. Try again.` with `Retry`; the episodes error shows `Couldn't load episodes. Try again.` with `Retry`.
 - `ErrorState`: `Retry` calls `router.refresh`.
@@ -529,7 +587,7 @@ Components:
 - `CharacterResults`: list and pagination; no results with name and status (text and `Clear filters`); name only; status only (`with status`, without ` for`); no filters (no link); nonexistent page with `Go to page 1`; error with `Retry`.
 - `app/error.tsx`: shows the message and `Retry` calls `retry`.
 
-The async Server Components (`page.tsx` and the panels) aren't tested with Jest; their logic lives in tested functions and components. E2E tests are out of scope (section 2).
+The async Server Components (`layout.tsx`, `page.tsx` and the panels) aren't tested with Jest; their logic lives in tested functions and components. E2E tests are out of scope (section 2).
 
 ## 17. Workflow
 
@@ -547,6 +605,10 @@ Definition of done for each task:
 - `npm run lint`, `npm run typecheck` and `npm test` green.
 - No `any` or dead code; comments only for a non-obvious "why", on a single line.
 - UI copy matches section 13.
+
+The tasks below are the first version's. Later features have their own spec and tasks in `docs/specs/`, with this same definition of done:
+
+- RM-001 · Light / dark theme: [`tasks.md`](specs/RM-001-light-dark-theme/tasks.md)
 
 ### PR 0 · straight to `main`
 
