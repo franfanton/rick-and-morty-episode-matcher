@@ -226,3 +226,12 @@
     @apply outline-2 outline-offset-2 outline-primary;
   }
 }
+
+/* Unlayered: Next's 404 page brings its own unlayered colors, which beat any layer. */
+body:has(.next-error-h1) {
+  @apply bg-background text-text;
+}
+
+h1.next-error-h1 {
+  @apply border-text/30;
+}
