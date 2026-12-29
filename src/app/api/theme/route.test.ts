@@ -1,4 +1,6 @@
-/** @jest-environment node */
+/**
+ * @jest-environment node
+ */
 import { PUT } from "./route";
 
 function putTheme(body: string) {
