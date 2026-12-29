@@ -10,8 +10,9 @@ A Next.js app that compares the episodes of two Rick and Morty characters.
 
 - Full spec and task list: `docs/SPEC.md` (source of truth).
 - Technical decisions and their rationale: `docs/DECISIONS.md`.
+- Specs of later features, one folder per ticket: `docs/specs/<ticket>/` with `requirements.md`, `design.md` and `tasks.md`.
 
-Before each task, read the relevant SPEC section. If something isn't defined there, ask before deciding.
+Before each task, read the relevant SPEC section and, for a ticket, its spec. If something isn't defined there, ask before deciding.
 
 ## Next version
 
@@ -22,7 +23,7 @@ Before each task, read the relevant SPEC section. If something isn't defined the
 
 ## How we work
 
-- One SPEC task at a time (e.g. "T2.5"). Don't move on to the next one unless asked.
+- One task at a time (e.g. "T2.5"), from the SPEC or from a ticket's `tasks.md`. Don't move on to the next one unless asked.
 - Start each task with a short plan: files to create or modify, and tests.
 - No commits, pushes or merges. When the task is done, propose the commit message (Conventional Commits); Fran reviews and commits.
 - In TDD tasks, the tests task ends with the tests failing. The implementation task doesn't modify those tests; if a test looks wrong, say so instead of changing it.
@@ -52,8 +53,8 @@ Don't add dependencies without asking.
 
 ```
 src/
-  app/          routes: layout, page, loading, error
-  features/     one domain per folder (characters, episodes) with api/, components/, schemas/, lib/
+  app/          routes: layout, page, loading, error, api/theme
+  features/     one domain per folder (characters, episodes, theme) with api/, components/, schemas/, lib/
   shared/       components and utilities used by two or more features
   lib/          URL state (searchParams.ts, useUrlState.ts)
   config/       constants
@@ -70,22 +71,23 @@ src/
 - Comments: only for a "why" that isn't clear from reading the code, on a single line. Never comments that restate what the code does.
 - `"use client"` only in interactive components. Everything else is a Server Component.
 - App state lives in the URL. It is read with `parseSearchParams` and changed with `applyChange` / `useUrlState` / `buildHref`. No `useState` for state that belongs in the URL.
-- Requests: only through `fetchJson` and the `features/*/api` functions. Never a direct `fetch` in components.
+- The only exception is the theme (ADR-019, ADR-020): it lives in a cookie, read with `parseThemePreference` and changed with `useThemePreference`. Never in the URL.
+- Requests: only through `fetchJson` and the `features/*/api` functions. Never a direct `fetch` in components. `saveThemePreference` is the only one that doesn't use `fetchJson`: it writes to our own route and reads no JSON.
 - Recoverable errors arrive as `ApiResult` and are rendered with `ErrorState`. Don't throw for expected errors.
-- Colors: only theme tokens (SPEC, section 14). Never loose hex values in components.
+- Colors: only theme tokens (SPEC, section 14), each defined with its light and dark values. Never loose hex values in components.
 - UI copy: in English and verbatim from the SPEC (section 13). Don't invent or change copy.
 
 ## Security
 
 - Never `dangerouslySetInnerHTML`.
-- URL values are always validated with `parseSearchParams` before use.
+- URL values are always validated with `parseSearchParams` before use, and the theme cookie with `parseThemePreference`.
 - API query params built with `URLSearchParams`. The base URL is the `API_BASE_URL` constant.
 
 ## Accessibility
 
 - Interactive elements with semantic HTML: `<button>` for actions, `<a>`/`Link` for navigation.
 - Selectable cards: `<button>` with `aria-pressed`.
-- Status filter: `radiogroup`.
+- Status filter and theme control: `radiogroup`, with `SegmentedRadioGroup`.
 - Visible focus on everything interactive.
 - Status always shown with text, not just color.
 - `id` attributes only when the HTML needs them (`htmlFor`, `aria-labelledby`) and always generated with `useId`, never hand-written.
